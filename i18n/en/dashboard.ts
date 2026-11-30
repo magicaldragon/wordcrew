@@ -10,6 +10,7 @@ export const dashboard = {
     games: 'Practice',
     tools: 'Teaching tools',
     class: 'My Class',
+    teaching: 'Teaching materials',
     progress: 'My progress',
     account: 'Account',
     admin: 'Admin',
@@ -25,6 +26,10 @@ export const dashboard = {
     class: {
       title: 'My Class',
       subtitle: 'Set work, collect it, and watch the class improve.',
+    },
+    teaching: {
+      title: 'Teaching materials',
+      subtitle: 'Turn a coursebook PDF and its audio into a lesson you can project.',
     },
     progress: { title: 'My progress', subtitle: 'Your rounds, scores and streaks.' },
     account: { title: 'Account', subtitle: 'Sign-in status and this device.' },
@@ -115,6 +120,78 @@ export const dashboard = {
   class: {
     signIn:
       'Sign in to join your class. Your teacher either adds this email or gives you a six-letter class code — the work shows up here either way.',
+  },
+
+  teaching: {
+    libraryHint:
+      'Build a lesson from a coursebook PDF and its listening audio, then project it without leaving the portal.',
+    emptyHint:
+      'Lessons you build are stored on this device. The Cambridge Guide to IELTS lesson ships with the app.',
+    create: 'Create lesson',
+    createTitle: 'Create a teaching lesson',
+    createBody:
+      'Choose a PDF, pick the pages for this lesson, then attach the audio that goes with them. Everything stays on this device.',
+    readyMade: 'Ready-made',
+    yourLesson: 'Your lesson',
+    slidesCount: (count: number) => `${count} slides`,
+    audioCount: (count: number) => `${count} audio tracks`,
+    present: 'Present',
+    download: 'Download',
+    downloadTitle: 'Download a standalone HTML presentation',
+    downloadFailed: 'Could not build the presentation file.',
+    delete: 'Delete',
+    deleteAsk: (title: string) =>
+      `Delete “${title}”? The lesson and its media will be removed from this device.`,
+    deleteLabel: 'Delete',
+    deleted: 'Lesson deleted.',
+
+    details: 'Lesson details',
+    titleLabel: 'Title',
+    subtitleLabel: 'Subtitle',
+    sourceLabel: 'Source book',
+    levelLabel: 'Level',
+    pagesLabel: 'Pages',
+    defaultSource: 'Your source',
+
+    pdfLabel: 'PDF file',
+    choosePdf: 'Choose a PDF',
+    pageFrom: 'From page',
+    pageTo: 'To page',
+    pagesInFile: (count: number) => `${count} pages in this file`,
+    generate: 'Generate slides',
+    generating: 'Reading the PDF…',
+    renderProgress: (done: number, total: number) => `Rendering ${done}/${total}…`,
+    readError: 'Could not read that PDF. Try another file.',
+
+    audioLibrary: 'Audio tracks',
+    addAudioFiles: 'Add audio files',
+    audioHint: 'Attach a track to each slide below.',
+    noAudio: 'No audio files yet.',
+
+    slidesLabel: 'Slides',
+    slideN: (number: number) => `Slide ${number}`,
+    slideTitle: 'Slide title',
+    bulletsLabel: 'Bullets — one per line',
+    notesLabel: 'Teacher notes (not shown in class)',
+    addAudioToSlide: 'Add audio to this slide',
+    removeAudio: 'Remove audio',
+    removeSlide: 'Remove slide',
+    noSlides: 'Choose your page range and generate the slides.',
+
+    save: 'Save lesson',
+    saving: 'Saving…',
+    cancel: 'Cancel',
+    saved: 'Lesson saved on this device.',
+    storageError: 'Could not save the lesson on this device.',
+    incomplete: 'Add a title and at least one slide first.',
+
+    presentHint: '← → slides · N notes · F fullscreen · Esc close',
+    notes: 'Notes',
+    fullscreen: 'Fullscreen',
+    exit: 'Exit',
+    slideOf: (current: number, total: number) => `Slide ${current} of ${total}`,
+    enlarge: 'Click the page to enlarge',
+    close: 'Close',
   },
 
   progress: {

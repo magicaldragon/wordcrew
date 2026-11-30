@@ -100,7 +100,7 @@ export default defineConfig({
         // install stays light, then playback keeps working offline. The pronunciation
         // dictionary is treated the same way — too big to force on players who never
         // speak, cached the first time a voice answer needs it.
-        globPatterns: ['**/*.{js,css,html,svg,woff2,png}'],
+        globPatterns: ['**/*.{js,css,html,svg,woff2,png,jpg}'],
         globIgnores: ['**/pronunciations-*.js'],
         runtimeCaching: [
           {

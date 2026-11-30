@@ -31,6 +31,7 @@
   "dependencies": {
     "cmu-pronouncing-dictionary": "^3.0.0",
     "firebase": "^13.0.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },

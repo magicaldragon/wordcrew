@@ -50,8 +50,11 @@ const ClassTeacherPanel = lazy(() =>
 const ClassStudentPanel = lazy(() =>
   import('./ClassStudentPanel').then((module) => ({ default: module.ClassStudentPanel })),
 );
+const TeachingMaterialsPanel = lazy(() =>
+  import('./TeachingMaterialsPanel').then((module) => ({ default: module.TeachingMaterialsPanel })),
+);
 
-type SectionId = 'games' | 'tools' | 'class' | 'progress' | 'account' | 'admin' | 'accounts';
+type SectionId = 'games' | 'tools' | 'class' | 'teaching' | 'progress' | 'account' | 'admin' | 'accounts';
 
 interface DashboardProps {
   /** True once a licence has been activated on this device. */
@@ -269,6 +272,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
       items.splice(1, 0, { id: 'tools', label: t.nav.tools, icon: 'wrench', ...t.sections.tools });
     }
     if (admin) {
+      const classIndex = items.findIndex((item) => item.id === 'class');
+      items.splice(classIndex + 1, 0, {
+        id: 'teaching',
+        label: t.nav.teaching,
+        icon: 'folder',
+        ...t.sections.teaching,
+      });
       items.push({ id: 'admin', label: t.nav.admin, icon: 'wrench', ...t.sections.admin });
       items.push({ id: 'accounts', label: t.nav.accounts, icon: 'user', ...t.sections.accounts });
     }
@@ -277,7 +287,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
   // A section can disappear while it is open (sign-out, revoked admin, the tool gate
   // closing); fall back to Games.
   const current =
-    ((section === 'admin' || section === 'accounts') && !admin) ||
+    ((section === 'admin' || section === 'accounts' || section === 'teaching') && !admin) ||
     (section === 'tools' && !showTools)
       ? 'games'
       : section;
@@ -1301,6 +1311,18 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
           {current === 'games' && renderGames()}
           {current === 'tools' && renderTools()}
           {current === 'class' && renderClass()}
+          {current === 'teaching' && (
+            <Suspense
+              fallback={
+                <div className="wc-card flex items-center justify-center p-8" role="status" aria-live="polite">
+                  <span className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--wn-4)] border-t-electric-blue" />
+                  <span className="sr-only">{common.loading}</span>
+                </div>
+              }
+            >
+              <TeachingMaterialsPanel canCreate={admin !== null} />
+            </Suspense>
+          )}
           {current === 'progress' && renderProgress()}
           {current === 'account' && renderAccount()}
           {current === 'admin' && renderAdmin()}

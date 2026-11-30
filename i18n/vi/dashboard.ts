@@ -12,6 +12,7 @@ export const dashboard: Dictionary['dashboard'] = {
     games: 'Luyện từ',
     tools: 'Công cụ giảng dạy',
     class: 'Lớp của tôi',
+    teaching: 'Học liệu giảng dạy',
     progress: 'Tiến độ của tôi',
     account: 'Tài khoản',
     admin: 'Quản trị',
@@ -27,6 +28,10 @@ export const dashboard: Dictionary['dashboard'] = {
     class: {
       title: 'Lớp của tôi',
       subtitle: 'Giao bài, nhận bài, và xem cả lớp tiến bộ.',
+    },
+    teaching: {
+      title: 'Học liệu giảng dạy',
+      subtitle: 'Biến file PDF và audio của giáo trình thành bài giảng trình chiếu cho lớp.',
     },
     progress: { title: 'Tiến độ của tôi', subtitle: 'Số ván, điểm số và chuỗi ngày của bạn.' },
     account: { title: 'Tài khoản', subtitle: 'Trạng thái đăng nhập và thiết bị này.' },
@@ -116,6 +121,78 @@ export const dashboard: Dictionary['dashboard'] = {
   class: {
     signIn:
       'Đăng nhập để vào lớp. Giáo viên có thể thêm địa chỉ email này hoặc đưa bạn mã lớp sáu ký tự — cách nào thì bài tập cũng hiện ở đây.',
+  },
+
+  teaching: {
+    libraryHint:
+      'Tạo bài giảng từ file PDF và audio nghe của giáo trình, rồi trình chiếu ngay trong cổng — không cần phần mềm khác.',
+    emptyHint:
+      'Bài giảng bạn tạo được lưu trên thiết bị này. Bài Cambridge Guide to IELTS có sẵn trong ứng dụng.',
+    create: 'Tạo bài giảng',
+    createTitle: 'Tạo bài giảng mới',
+    createBody:
+      'Chọn file PDF, chọn khoảng trang cho bài học, rồi gắn các file audio đi kèm. Mọi thứ được lưu trên thiết bị này.',
+    readyMade: 'Có sẵn',
+    yourLesson: 'Bài của bạn',
+    slidesCount: (count: number) => `${count} trang chiếu`,
+    audioCount: (count: number) => `${count} file audio`,
+    present: 'Trình chiếu',
+    download: 'Tải file',
+    downloadTitle: 'Tải bài giảng thành một file HTML trình chiếu độc lập',
+    downloadFailed: 'Không tạo được file trình chiếu.',
+    delete: 'Xoá',
+    deleteAsk: (title: string) =>
+      `Xoá “${title}”? Bài giảng và các file media sẽ bị xoá khỏi thiết bị này.`,
+    deleteLabel: 'Xoá',
+    deleted: 'Đã xoá bài giảng.',
+
+    details: 'Thông tin bài giảng',
+    titleLabel: 'Tiêu đề',
+    subtitleLabel: 'Phụ đề',
+    sourceLabel: 'Giáo trình',
+    levelLabel: 'Trình độ',
+    pagesLabel: 'Trang',
+    defaultSource: 'Học liệu của bạn',
+
+    pdfLabel: 'File PDF',
+    choosePdf: 'Chọn file PDF',
+    pageFrom: 'Từ trang',
+    pageTo: 'Đến trang',
+    pagesInFile: (count: number) => `File có ${count} trang`,
+    generate: 'Tạo trang chiếu',
+    generating: 'Đang đọc PDF…',
+    renderProgress: (done: number, total: number) => `Đang dựng ${done}/${total}…`,
+    readError: 'Không đọc được file PDF này. Hãy thử file khác.',
+
+    audioLibrary: 'Kho audio',
+    addAudioFiles: 'Thêm file audio',
+    audioHint: 'Gắn từng track vào trang chiếu bên dưới.',
+    noAudio: 'Chưa có file audio nào.',
+
+    slidesLabel: 'Các trang chiếu',
+    slideN: (number: number) => `Trang ${number}`,
+    slideTitle: 'Tiêu đề trang',
+    bulletsLabel: 'Gạch đầu dòng — mỗi dòng một ý',
+    notesLabel: 'Ghi chú giáo viên (không hiện khi trình chiếu)',
+    addAudioToSlide: 'Gắn audio vào trang này',
+    removeAudio: 'Bỏ audio',
+    removeSlide: 'Xoá trang',
+    noSlides: 'Chọn khoảng trang rồi bấm tạo trang chiếu.',
+
+    save: 'Lưu bài giảng',
+    saving: 'Đang lưu…',
+    cancel: 'Huỷ',
+    saved: 'Đã lưu bài giảng trên thiết bị này.',
+    storageError: 'Không lưu được bài giảng trên thiết bị này.',
+    incomplete: 'Cần có tiêu đề và ít nhất một trang chiếu.',
+
+    presentHint: '← → chuyển trang · N ghi chú · F toàn màn hình · Esc đóng',
+    notes: 'Ghi chú',
+    fullscreen: 'Toàn màn hình',
+    exit: 'Thoát',
+    slideOf: (current: number, total: number) => `Trang ${current} / ${total}`,
+    enlarge: 'Bấm vào trang để phóng to',
+    close: 'Đóng',
   },
 
   progress: {
