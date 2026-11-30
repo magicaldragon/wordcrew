@@ -50,6 +50,8 @@ export default defineConfig({
           // (dynamic import). Its own chunk keeps it out of the always-loaded vendor
           // bundle and out of the precache manifest — it is cached on first voice use.
           if (id.includes('cmu-pronouncing-dictionary')) return 'pronunciations';
+          // PDF.js is only needed once the admin opens the lesson builder.
+          if (id.includes('pdfjs-dist')) return 'vendor-pdf';
           if (id.includes('/firebase/firestore/') || id.includes('/@firebase/firestore/')) return 'vendor-firestore';
           if (id.includes('/firebase/auth/') || id.includes('/@firebase/auth/')) return 'vendor-auth';
           if (id.includes('/firebase/') || id.includes('/@firebase/')) return 'vendor-firebase';

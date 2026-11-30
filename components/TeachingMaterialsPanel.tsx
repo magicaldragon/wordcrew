@@ -802,6 +802,12 @@ const LessonBuilder: React.FC<{
                       onClick={() => {
                         URL.revokeObjectURL(entry.url);
                         setAudioLibrary((current) => current.filter((item) => item.id !== entry.id));
+                        setSlides((current) =>
+                          current.map((slide) => ({
+                            ...slide,
+                            audio: slide.audio.filter((track) => track.id !== entry.id),
+                          })),
+                        );
                       }}
                       className="text-[var(--wn-8)] transition hover:text-[var(--danger)]"
                     >
