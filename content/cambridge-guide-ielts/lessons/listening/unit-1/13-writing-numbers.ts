@@ -75,6 +75,7 @@ const lesson: TeachingLesson = {
         {
           kind: 'exercise',
           instructions: 'Track 5 · listen and circle the number you hear in each pair (a–j).',
+          audioTrackIds: ['track-5'],
           questions: [
             { id: 'a', prompt: '1st / 3rd', answer: '3rd' },
             { id: 'b', prompt: '$10.50 / $10.15', answer: '$10.50' },
@@ -87,10 +88,6 @@ const lesson: TeachingLesson = {
             { id: 'i', prompt: '31st / 33rd', answer: '31st' },
             { id: 'j', prompt: '22nd / 27th', answer: '27th' },
           ],
-        },
-        {
-          kind: 'audio',
-          trackIds: ['track-5'],
         },
         {
           kind: 'callout',
@@ -147,6 +144,7 @@ const lesson: TeachingLesson = {
         {
           kind: 'exercise',
           instructions: 'Track 6 · listen and complete the information below.',
+          audioTrackIds: ['track-6'],
           questions: [
             {
               id: '1',
@@ -183,10 +181,6 @@ const lesson: TeachingLesson = {
                 '“the Saturday before [1st August] … So, that’s the 29th?”',
             },
           ],
-        },
-        {
-          kind: 'audio',
-          trackIds: ['track-6'],
         },
         {
           kind: 'transcript',
@@ -297,6 +291,7 @@ const lesson: TeachingLesson = {
           kind: 'exercise',
           instructions:
             'Listen again and write the other numbers you hear, with the reason they are incorrect.',
+          audioTrackIds: ['track-6b'],
           questions: [
             {
               id: '1',
@@ -333,11 +328,6 @@ const lesson: TeachingLesson = {
           ],
         },
         {
-          kind: 'audio',
-          trackIds: ['track-6b'],
-          caption: 'Same recording as Exercise 3.3 — listen for the numbers you rejected.',
-        },
-        {
           kind: 'callout',
           tone: 'remember',
           title: 'Distractor patterns',
@@ -364,6 +354,7 @@ const lesson: TeachingLesson = {
         {
           kind: 'exercise',
           instructions: 'Track 7 · listen to extracts from four different talks and choose A, B or C.',
+          audioTrackIds: ['track-7'],
           questions: [
             {
               id: '1',
@@ -397,10 +388,6 @@ const lesson: TeachingLesson = {
                 'An elephant weighs 2.5–5 tonnes; a blue whale’s tongue alone can weigh 2.7 tonnes.',
             },
           ],
-        },
-        {
-          kind: 'audio',
-          trackIds: ['track-7'],
         },
         {
           kind: 'transcript',

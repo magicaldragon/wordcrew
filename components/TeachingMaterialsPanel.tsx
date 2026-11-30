@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { confirmDialog, toast } from './Feedback';
 import { useT } from '../i18n/useT';
@@ -550,38 +551,48 @@ const BlockView: React.FC<{
   }
 
   if (block.kind === 'exercise') {
-    return <ExerciseBlock block={block} revealAnswers={revealAnswers} />;
+    return (
+      <ExerciseBlock
+        block={block}
+        revealAnswers={revealAnswers}
+        tracks={tracks}
+        onPlayAudio={onPlayAudio}
+      />
+    );
   }
 
-  if (block.kind === 'transcript') {
-    return <TranscriptBlock block={block} />;
+  if (block.kind === 'steps') {
+    return (
+      <ol className="space-y-3">
+        {block.items.map((item, itemIndex) => (
+          <li key={itemIndex} className="relative pl-11">
+            <span className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--wa-5)] bg-[var(--wa-2)] text-[0.7rem] font-bold tabular-nums text-[var(--wa-11)]">
+              {String(itemIndex + 1).padStart(2, '0')}
+            </span>
+            <p className="text-[0.95rem] font-bold leading-snug text-[var(--wn-12)]">{item.title}</p>
+            {item.body && (
+              <p className="mt-0.5 text-[0.82rem] leading-relaxed text-[var(--wn-10)]">{item.body}</p>
+            )}
+          </li>
+        ))}
+      </ol>
+    );
   }
 
-  return (
-    <ol className="space-y-3">
-      {block.items.map((item, itemIndex) => (
-        <li key={itemIndex} className="relative pl-11">
-          <span className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--wa-5)] bg-[var(--wa-2)] text-[0.7rem] font-bold tabular-nums text-[var(--wa-11)]">
-            {String(itemIndex + 1).padStart(2, '0')}
-          </span>
-          <p className="text-[0.95rem] font-bold leading-snug text-[var(--wn-12)]">{item.title}</p>
-          {item.body && (
-            <p className="mt-0.5 text-[0.82rem] leading-relaxed text-[var(--wn-10)]">{item.body}</p>
-          )}
-        </li>
-      ))}
-    </ol>
-  );
+  // The recording script lives in the full-screen script modal, so the slide
+  // itself stays short and the class sees only the task.
+  return null;
 };
 
-/** The recording for this task, sitting right under the rubric. */
-const AudioBlock: React.FC<{
-  block: Extract<LessonBlock, { kind: 'audio' }>;
+/** Audio players for a set of tracks — under a rubric, or on a slide on its own. */
+const AudioTracks: React.FC<{
+  trackIds: string[];
   tracks: LessonAudio[];
-  onPlayAudio: (element: HTMLAudioElement) => void;
-}> = ({ block, tracks, onPlayAudio }) => {
+  onPlayAudio?: (element: HTMLAudioElement) => void;
+  caption?: string;
+}> = ({ trackIds, tracks, onPlayAudio, caption }) => {
   const copy = useT('dashboard').teaching;
-  const selected = block.trackIds
+  const selected = trackIds
     .map((id) => tracks.find((track) => track.id === id))
     .filter((track): track is LessonAudio => Boolean(track));
 
@@ -601,23 +612,37 @@ const AudioBlock: React.FC<{
               preload="none"
               src={track.src}
               className="w-full"
-              onPlay={(event) => onPlayAudio(event.currentTarget)}
+              onPlay={(event) => onPlayAudio?.(event.currentTarget)}
             />
           </div>
         ))}
       </div>
-      {block.caption && (
-        <p className="mt-2 text-xs leading-relaxed text-[var(--wn-9)]">{block.caption}</p>
-      )}
+      {caption && <p className="mt-2 text-xs leading-relaxed text-[var(--wn-9)]">{caption}</p>}
     </div>
   );
 };
+
+/** The recording for this task, sitting right under the rubric. */
+const AudioBlock: React.FC<{
+  block: Extract<LessonBlock, { kind: 'audio' }>;
+  tracks: LessonAudio[];
+  onPlayAudio: (element: HTMLAudioElement) => void;
+}> = ({ block, tracks, onPlayAudio }) => (
+  <AudioTracks
+    trackIds={block.trackIds}
+    tracks={tracks}
+    onPlayAudio={onPlayAudio}
+    caption={block.caption}
+  />
+);
 
 /** A coursebook exercise: the answer stays hidden until the teacher reveals it. */
 const ExerciseBlock: React.FC<{
   block: Extract<LessonBlock, { kind: 'exercise' }>;
   revealAnswers: boolean;
-}> = ({ block, revealAnswers }) => {
+  tracks: LessonAudio[];
+  onPlayAudio: (element: HTMLAudioElement) => void;
+}> = ({ block, revealAnswers, tracks, onPlayAudio }) => {
   const copy = useT('dashboard').teaching;
   const [open, setOpen] = useState<string[]>([]);
 
@@ -641,6 +666,10 @@ const ExerciseBlock: React.FC<{
           )}
           {block.note && <p className="text-xs leading-relaxed text-[var(--wn-9)]">{block.note}</p>}
         </div>
+      )}
+
+      {block.audioTrackIds && block.audioTrackIds.length > 0 && (
+        <AudioTracks trackIds={block.audioTrackIds} tracks={tracks} onPlayAudio={onPlayAudio} />
       )}
 
       <ol className="space-y-2">
@@ -695,38 +724,232 @@ const ExerciseBlock: React.FC<{
   );
 };
 
-const TranscriptBlock: React.FC<{ block: Extract<LessonBlock, { kind: 'transcript' }> }> = ({
-  block,
-}) => {
+type TranscriptBlock = Extract<LessonBlock, { kind: 'transcript' }>;
+
+const formatTime = (seconds: number): string => {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '0:00';
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+};
+
+/**
+ * Full-screen recording script for one slide: the audio on top, the script
+ * underneath in presentation-sized type, and the line being played highlighted
+ * like karaoke.
+ *
+ * The coursebook ships no per-line timestamps, so each line's window is
+ * estimated from its length across the track's real duration. Clicking a line
+ * seeks there, which keeps the estimate honest and makes the modal easy to
+ * drive in front of a class.
+ */
+const ScriptModal: React.FC<{
+  track: LessonAudio;
+  transcripts: TranscriptBlock[];
+  onClose: () => void;
+}> = ({ track, transcripts, onClose }) => {
   const copy = useT('dashboard').teaching;
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const lineRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [duration, setDuration] = useState(0);
+  const [current, setCurrent] = useState(0);
+  const [playing, setPlaying] = useState(false);
+
+  const lines = useMemo(() => transcripts.flatMap((block) => block.lines), [transcripts]);
+  const source = transcripts.find((block) => block.source)?.source;
+
+  /** Estimated start of every spoken line, aligned to `lines` (-1 = heading). */
+  const starts = useMemo(() => {
+    const total = lines.reduce((sum, line) => sum + (line.text ? line.text.length : 0), 0);
+    if (!duration || total === 0) return lines.map(() => -1);
+    let consumed = 0;
+    return lines.map((line) => {
+      if (!line.text) return -1;
+      const start = (consumed / total) * duration;
+      consumed += line.text.length;
+      return start;
+    });
+  }, [lines, duration]);
+
+  const activeIndex = useMemo(() => {
+    let found = -1;
+    starts.forEach((start, lineIndex) => {
+      if (start >= 0 && current >= start) found = lineIndex;
+    });
+    return found;
+  }, [starts, current]);
+
+  useEffect(() => {
+    if (activeIndex < 0) return;
+    lineRefs.current[activeIndex]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [activeIndex]);
+
+  const togglePlay = useCallback(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) void audio.play();
+    else audio.pause();
+  }, []);
+
+  const seekTo = useCallback((seconds: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    const limit = Number.isFinite(audio.duration) ? audio.duration : seconds;
+    audio.currentTime = Math.max(0, Math.min(seconds, limit));
+    setCurrent(audio.currentTime);
+    void audio.play();
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      } else if (event.key === ' ') {
+        event.preventDefault();
+        togglePlay();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, togglePlay]);
+
+  const renderLine = (line: TranscriptBlock['lines'][number], lineIndex: number) => {
+    if (lineIndex !== activeIndex || !line.text) return line.text;
+    const start = starts[lineIndex];
+    const next = starts.slice(lineIndex + 1).find((value) => value >= 0);
+    const end = next ?? duration;
+    const ratio =
+      end > start ? Math.min(1, Math.max(0, (current - start) / (end - start))) : 1;
+    const words = line.text.split(' ');
+    const spoken = Math.floor(ratio * words.length);
+    return words.map((word, wordIndex) => (
+      <React.Fragment key={wordIndex}>
+        <span className={wordIndex < spoken ? 'text-[var(--wa-12)]' : 'text-[var(--wn-9)]'}>
+          {word}
+        </span>
+        {wordIndex < words.length - 1 ? ' ' : null}
+      </React.Fragment>
+    ));
+  };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--wn-4)] bg-[var(--card-bg)]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--wn-4)] bg-[var(--wn-2)] px-4 py-2.5">
-        <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[var(--wa-11)]">
-          {block.title ?? copy.transcript}
-        </p>
-        {block.source && <p className="text-[0.65rem] text-[var(--wn-9)]">{block.source}</p>}
+    <div
+      className="wc-theme fixed inset-0 z-[95] flex flex-col bg-[var(--page-bg)] text-[var(--wn-12)]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={copy.transcript}
+    >
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--wn-4)] bg-[var(--card-bg)] px-4 py-3 md:px-6">
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-[var(--wn-12)]">{copy.transcript}</p>
+          <p className="truncate text-[0.7rem] text-[var(--wn-9)]">
+            {track.label}
+            {source ? ` · ${source}` : ''}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={togglePlay}
+            className="inline-flex items-center gap-2 rounded-lg bg-[var(--btn-primary-bg)] px-4 py-2 text-sm font-bold text-[var(--on-accent)] transition hover:bg-[var(--btn-primary-hover)]"
+          >
+            <Icon name={playing ? 'pause' : 'play'} size={16} />
+            {playing ? copy.pause : copy.play}
+          </button>
+          <button
+            type="button"
+            onClick={() => seekTo(current - 10)}
+            className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-2 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)]"
+          >
+            −10s
+          </button>
+          <button
+            type="button"
+            onClick={() => seekTo(current + 10)}
+            className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-2 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)]"
+          >
+            +10s
+          </button>
+          <span className="tabular-nums text-xs text-[var(--wn-10)]">
+            {formatTime(current)} / {formatTime(duration)}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-2 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)]"
+          >
+            <Icon name="close" size={14} />
+            {copy.close}
+          </button>
+        </div>
+      </header>
+
+      <div className="shrink-0 border-b border-[var(--wn-4)] bg-[var(--card-bg)] px-4 py-2.5 md:px-6">
+        <audio
+          ref={audioRef}
+          src={track.src}
+          controls
+          preload="metadata"
+          className="w-full"
+          onLoadedMetadata={(event) => setDuration(event.currentTarget.duration || 0)}
+          onTimeUpdate={(event) => setCurrent(event.currentTarget.currentTime)}
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          onEnded={() => setPlaying(false)}
+        />
       </div>
-      <div className="max-h-[48vh] space-y-1.5 overflow-y-auto px-4 py-3">
-        {block.lines.map((line, lineIndex) => (
-          <div key={lineIndex} className={line.heading && lineIndex > 0 ? 'pt-2' : undefined}>
-            {line.heading && (
-              <p className="text-[0.65rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
-                {line.heading}
-              </p>
-            )}
-            {line.text && (
-              <p className="text-[0.82rem] leading-relaxed text-[var(--wn-11)]">
-                {line.speaker && (
-                  <span className="mr-2 font-bold text-[var(--wa-11)]">{line.speaker}</span>
-                )}
-                {line.text}
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
+
+      <main className="wc-scroll min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-8">
+        <div className="mx-auto w-full max-w-4xl space-y-2">
+          {lines.map((line, lineIndex) => (
+            <div key={lineIndex}>
+              {line.heading && (
+                <p className="mb-1.5 mt-5 flex items-center gap-2 text-[0.7rem] font-black uppercase tracking-[0.2em] text-[var(--wa-11)]">
+                  <span className="h-px w-6 bg-[var(--wa-5)]" />
+                  {line.heading}
+                </p>
+              )}
+              {line.text && (
+                <button
+                  type="button"
+                  ref={(node) => {
+                    lineRefs.current[lineIndex] = node;
+                  }}
+                  onClick={() => seekTo(starts[lineIndex])}
+                  className={`block w-full rounded-xl border px-4 py-3 text-left transition-colors ${
+                    lineIndex === activeIndex
+                      ? 'border-[var(--wa-5)] bg-[var(--wa-2)]'
+                      : 'border-transparent hover:bg-[var(--surface-hover)]'
+                  }`}
+                >
+                  <span className="flex gap-3">
+                    {line.speaker && (
+                      <span
+                        className={`mt-1 shrink-0 text-sm font-black uppercase ${
+                          lineIndex === activeIndex ? 'text-[var(--wa-11)]' : 'text-[var(--wn-9)]'
+                        }`}
+                      >
+                        {line.speaker}
+                      </span>
+                    )}
+                    <span
+                      className={`text-lg leading-relaxed md:text-2xl ${
+                        lineIndex === activeIndex ? 'text-[var(--wn-12)]' : 'text-[var(--wn-10)]'
+                      }`}
+                    >
+                      {renderLine(line, lineIndex)}
+                    </span>
+                  </span>
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </main>
+
+      <footer className="border-t border-[var(--wn-4)] bg-[var(--card-bg)] px-4 py-2 text-center text-[0.7rem] text-[var(--wn-9)]">
+        {copy.scriptHint}
+      </footer>
     </div>
   );
 };
@@ -738,10 +961,33 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
   const [index, setIndex] = useState(0);
   const [notesOpen, setNotesOpen] = useState(false);
   const [answersOpen, setAnswersOpen] = useState(false);
+  const [scriptOpen, setScriptOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const slide = lesson.slides[index];
   const unplacedTracks = slide.audio.filter((track) => !placedAudioIds(slide).includes(track.id));
+  const scriptTrack =
+    slide.audio.find((track) => placedAudioIds(slide).includes(track.id)) ?? slide.audio[0];
+  // Some exercises replay a recording scripted on an earlier slide (Track 4 and
+  // 4b are the same file), so borrow that script by matching the audio source.
+  const ownScripts = slide.blocks.filter(
+    (block): block is TranscriptBlock => block.kind === 'transcript',
+  );
+  const borrowedScripts =
+    scriptTrack && ownScripts.length === 0
+      ? lesson.slides
+          .filter(
+            (item) =>
+              item !== slide &&
+              item.audio.some((track) => track.src === scriptTrack.src) &&
+              item.blocks.some((block) => block.kind === 'transcript'),
+          )
+          .flatMap((item) =>
+            item.blocks.filter((block): block is TranscriptBlock => block.kind === 'transcript'),
+          )
+      : [];
+  const transcripts = ownScripts.length > 0 ? ownScripts : borrowedScripts;
+  const hasScript = transcripts.length > 0 && Boolean(scriptTrack);
 
   const go = useCallback(
     (step: number) => {
@@ -757,13 +1003,21 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
     else void node.requestFullscreen?.().catch(() => undefined);
   }, []);
 
-  // Answers belong to the exercise on the current slide; hide them on the next.
+  // Answers and scripts belong to the slide they were opened on.
   useEffect(() => {
     setAnswersOpen(false);
+    setScriptOpen(false);
   }, [index]);
+
+  // Only the script modal's player should be audible while it is open.
+  useEffect(() => {
+    if (scriptOpen) overlayRef.current?.querySelectorAll('audio').forEach((audio) => audio.pause());
+  }, [scriptOpen]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // The script modal owns the keyboard while it is open.
+      if (scriptOpen) return;
       const target = event.target as HTMLElement | null;
       if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
       if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
@@ -776,6 +1030,8 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
         setNotesOpen((open) => !open);
       } else if (event.key === 'a' || event.key === 'A') {
         setAnswersOpen((open) => !open);
+      } else if (event.key === 's' || event.key === 'S') {
+        setScriptOpen((open) => !open);
       } else if (event.key === 'f' || event.key === 'F') {
         toggleFullscreen();
       } else if (event.key === 'Escape') {
@@ -784,7 +1040,7 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [go, onClose, toggleFullscreen]);
+  }, [go, onClose, toggleFullscreen, scriptOpen]);
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -803,10 +1059,16 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
     });
   };
 
-  return (
+  const openScript = () => {
+    // The slide audio would otherwise keep playing under the script player.
+    overlayRef.current?.querySelectorAll('audio').forEach((audio) => audio.pause());
+    setScriptOpen(true);
+  };
+
+  return createPortal(
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[80] flex flex-col bg-[var(--page-bg)] text-[var(--wn-12)]"
+      className="wc-theme fixed inset-0 z-[300] flex flex-col overflow-hidden bg-[var(--page-bg)] text-[var(--wn-12)]"
       role="dialog"
       aria-modal="true"
       aria-label={lesson.title}
@@ -831,6 +1093,21 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
               }`}
             >
               {copy.answers}
+            </button>
+          )}
+          {hasScript && (
+            <button
+              type="button"
+              onClick={openScript}
+              aria-pressed={scriptOpen}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                scriptOpen
+                  ? 'border-[var(--wa-5)] bg-[var(--wa-2)] text-[var(--wa-11)]'
+                  : 'border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-10)] hover:bg-[var(--surface-hover)]'
+              }`}
+            >
+              <Icon name="music" size={14} />
+              {copy.transcript}
             </button>
           )}
           <button
@@ -870,7 +1147,7 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-10 md:py-9">
+      <main className="wc-scroll min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-10 md:py-9">
         <article className="mx-auto w-full max-w-5xl">
           {slide.kicker && (
             <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.22em] text-[var(--wa-11)]">
@@ -975,7 +1252,16 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
       <p className="hidden pb-2 text-center text-[0.6rem] text-[var(--wn-9)] md:block">
         {copy.presentHint}
       </p>
-    </div>
+
+      {scriptOpen && hasScript && scriptTrack && (
+        <ScriptModal
+          track={scriptTrack}
+          transcripts={transcripts}
+          onClose={() => setScriptOpen(false)}
+        />
+      )}
+    </div>,
+    document.body,
   );
 };
 

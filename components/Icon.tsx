@@ -12,6 +12,7 @@ import React from 'react';
  */
 export type IconName =
   | 'play'
+  | 'pause'
   | 'unlock'
   | 'lock'
   | 'arrowLeft'
@@ -51,6 +52,13 @@ interface IconProps {
 const PATHS: Record<IconName, React.ReactNode> = {
   // Solid triangle — reads as "play" even at 16px where a stroke outline muddies.
   play: <path fill="currentColor" stroke="none" d="M8 5.14v13.72a1 1 0 0 0 1.54.84l10.28-6.86a1 1 0 0 0 0-1.68L9.54 4.3A1 1 0 0 0 8 5.14Z" />,
+  // Two solid bars, matching the play triangle's weight.
+  pause: (
+    <g fill="currentColor" stroke="none">
+      <rect x="6" y="4" width="4" height="16" rx="1" />
+      <rect x="14" y="4" width="4" height="16" rx="1" />
+    </g>
+  ),
   unlock: (
     <>
       <rect x="3" y="11" width="18" height="11" rx="2" />

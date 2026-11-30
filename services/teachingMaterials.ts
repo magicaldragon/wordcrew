@@ -64,6 +64,12 @@ export type LessonBlock =
       instructions?: string;
       /** Any extra hint shown above the questions. */
       note?: string;
+      /**
+       * Tracks played right under the rubric, before the questions — the class
+       * should be able to start the recording without scrolling to the end of
+       * the exercise.
+       */
+      audioTrackIds?: string[];
       questions: ExerciseQuestion[];
     }
   | {
@@ -146,9 +152,13 @@ export const teachingAsset = (bookSlug: string, path: string): string =>
 
 export const lessonSlideCount = (lesson: TeachingLesson): number => lesson.slides.length;
 
-/** Track ids that an `audio` block already plays inside the slide body. */
+/** Track ids already played inside the slide body (by a block, not the footer). */
 export const placedAudioIds = (slide: LessonSlide): string[] =>
-  slide.blocks.flatMap((block) => (block.kind === 'audio' ? block.trackIds : []));
+  slide.blocks.flatMap((block) => {
+    if (block.kind === 'audio') return block.trackIds;
+    if (block.kind === 'exercise') return block.audioTrackIds ?? [];
+    return [];
+  });
 
 export const lessonAudioCount = (lesson: TeachingLesson): number =>
   lesson.slides.reduce((total, slide) => total + slide.audio.length, 0);

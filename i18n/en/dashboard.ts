@@ -187,7 +187,7 @@ export const dashboard = {
     storageError: 'Could not save the lesson on this device.',
     incomplete: 'Add a title and at least one slide first.',
 
-    presentHint: '← → slides · A answers · N notes · F fullscreen · Esc close',
+    presentHint: '← → slides · A answers · S script · N notes · F fullscreen · Esc close',
     notes: 'Notes',
     fullscreen: 'Fullscreen',
     exit: 'Exit',
@@ -207,6 +207,9 @@ export const dashboard = {
     answers: 'Answers',
     tapToReveal: 'Tap to check',
     transcript: 'Recording script',
+    play: 'Play',
+    pause: 'Pause',
+    scriptHint: 'Click any line to jump the audio there · Space play/pause · Esc close',
     goal: 'Today’s goal',
     audioLabel: 'Audio',
   },

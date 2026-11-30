@@ -126,6 +126,7 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
   .ex-title { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #34d399; }
   .ex-instr { margin: 0; font-size: 14px; line-height: 1.6; color: #c7d3e3; }
   .ex-note { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: #7c8ba1; }
+  .ex .aud { margin: 12px 0 0; }
   .ex-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
   .ex-item { display: block; width: 100%; text-align: left; border: 1px solid #1e293b; background: #0f1c2e; border-radius: 12px; padding: 10px 12px; }
   .ex-item:hover { background: #12233a; }
@@ -145,6 +146,23 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
   .tr-h { margin: 6px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7c8ba1; }
   .tr-line { margin: 0; font-size: 13px; line-height: 1.6; color: #c7d3e3; }
   .tr-line strong { margin-right: 8px; color: #6ee7b7; }
+  .sm { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #0b1120; }
+  .sm[hidden] { display: none; }
+  .sm-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid #1e293b; }
+  .sm-head strong { display: block; font-size: 14px; }
+  .sm-head span { display: block; font-size: 11px; color: #94a3b8; margin-top: 2px; }
+  .sm-audio { padding: 10px 20px; border-bottom: 1px solid #1e293b; }
+  .sm-audio audio { width: 100%; }
+  .sm-body { flex: 1; min-height: 0; overflow-y: auto; padding: 20px clamp(16px, 4vw, 48px); }
+  .sm-lines { max-width: 900px; margin: 0 auto; display: grid; gap: 6px; }
+  .sm-line { display: block; width: 100%; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 12px; padding: 10px 14px; font-size: clamp(17px, 1.7vw, 25px); line-height: 1.5; }
+  .sm-line:hover { background: #12233a; }
+  .sm-line.on { border-color: #1f6b45; background: rgba(52, 211, 153, .08); }
+  .sm-line b { display: inline-block; margin-right: 10px; font-size: 12px; text-transform: uppercase; color: #6ee7b7; }
+  .sm-line .w { color: #7c8ba1; }
+  .sm-line .w.on { color: #6ee7b7; }
+  .sm-h { margin: 14px 0 2px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7c8ba1; }
+  .sm-foot { border-top: 1px solid #1e293b; padding: 8px; text-align: center; font-size: 11px; color: #94a3b8; }
   .audio { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
   .audio p { margin: 0; font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: .06em; text-transform: uppercase; }
   .track-label { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #c7d3e3; }
@@ -168,6 +186,7 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
       <span id="lessonMeta"></span>
     </div>
     <div class="tools">
+      <button type="button" id="scriptBtn" title="Recording script (S)" style="display: none">Script</button>
       <button type="button" id="answersBtn" title="Show all answers (A)">Answers</button>
       <button type="button" id="notesBtn" title="Show teacher notes (N)">Notes</button>
       <button type="button" id="fullBtn" title="Fullscreen (F)">Fullscreen</button>
@@ -180,6 +199,18 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
     <span class="count" id="count"></span>
     <button type="button" id="next">Next →</button>
   </footer>
+</div>
+<div class="sm" id="scriptModal" hidden role="dialog" aria-modal="true" aria-label="Recording script">
+  <div class="sm-head">
+    <div>
+      <strong>Recording script</strong>
+      <span id="smMeta"></span>
+    </div>
+    <button type="button" id="smClose">Close</button>
+  </div>
+  <div class="sm-audio"><audio id="smAudio" controls preload="metadata"></audio></div>
+  <div class="sm-body"><div class="sm-lines" id="smLines"></div></div>
+  <div class="sm-foot">Click any line to jump the audio there · Space play/pause · Esc close</div>
 </div>
 <script>
 const data = ${json};
@@ -208,6 +239,67 @@ function bulletList(items, className) {
   const list = el('ul', className || 'blist');
   items.forEach(function (item) { list.appendChild(el('li', '', item)); });
   return list;
+}
+
+function placedAudio(slide) {
+  let placed = [];
+  (slide.blocks || []).forEach(function (block) {
+    if (block.kind === 'audio') placed = placed.concat(block.trackIds || []);
+    else if (block.kind === 'exercise') placed = placed.concat(block.audioTrackIds || []);
+  });
+  return placed;
+}
+
+function transcriptBlocks(slide) {
+  return (slide.blocks || []).filter(function (block) { return block.kind === 'transcript'; });
+}
+
+function scriptContext(slide) {
+  const placed = placedAudio(slide);
+  let track = null;
+  (slide.audio || []).forEach(function (item) {
+    if (!track && placed.indexOf(item.id) !== -1) track = item;
+  });
+  if (!track) track = (slide.audio || [])[0];
+  if (!track) return null;
+
+  let transcripts = transcriptBlocks(slide);
+  if (!transcripts.length) {
+    // Exercised replays often reuse the file scripted on an earlier slide.
+    data.slides.some(function (other) {
+      if (other === slide) return false;
+      const sameFile = (other.audio || []).some(function (item) { return item.src === track.src; });
+      if (!sameFile) return false;
+      const found = transcriptBlocks(other);
+      if (!found.length) return false;
+      transcripts = found;
+      return true;
+    });
+  }
+  if (!transcripts.length) return null;
+  return { transcripts: transcripts, track: track };
+}
+
+function audioBox(ids, tracks, caption) {
+  const box = el('div', 'aud');
+  box.appendChild(el('p', '', 'Audio'));
+  (ids || []).forEach(function (id) {
+    const track = (tracks || []).find(function (item) { return item.id === id; });
+    if (!track) return;
+    box.appendChild(el('div', 'track-label', track.label));
+    const audio = el('audio');
+    audio.controls = true;
+    audio.preload = 'none';
+    audio.src = track.src;
+    audio.addEventListener('play', function () {
+      document.querySelectorAll('audio').forEach(function (other) {
+        if (other !== audio) other.pause();
+      });
+    });
+    box.appendChild(audio);
+  });
+  if (caption) box.appendChild(el('span', 'caption', caption));
+  return box;
 }
 
 function blockNode(block, tracks) {
@@ -277,33 +369,18 @@ function blockNode(block, tracks) {
     return box;
   }
 
-  if (block.kind === 'audio') {
-    const box = el('div', 'aud');
-    box.appendChild(el('p', '', 'Audio'));
-    (block.trackIds || []).forEach(function (id) {
-      const track = (tracks || []).find(function (item) { return item.id === id; });
-      if (!track) return;
-      box.appendChild(el('div', 'track-label', track.label));
-      const audio = el('audio');
-      audio.controls = true;
-      audio.preload = 'none';
-      audio.src = track.src;
-      audio.addEventListener('play', function () {
-        document.querySelectorAll('audio').forEach(function (other) {
-          if (other !== audio) other.pause();
-        });
-      });
-      box.appendChild(audio);
-    });
-    if (block.caption) box.appendChild(el('span', 'caption', block.caption));
-    return box;
-  }
+  if (block.kind === 'audio') return audioBox(block.trackIds, tracks, block.caption);
 
   if (block.kind === 'exercise') {
     const box = el('div', 'ex');
     if (block.title) box.appendChild(el('p', 'ex-title', block.title));
     if (block.instructions) box.appendChild(el('p', 'ex-instr', block.instructions));
     if (block.note) box.appendChild(el('p', 'ex-note', block.note));
+    // The recording sits under the rubric, so the class can start it without
+    // scrolling past the questions.
+    if (block.audioTrackIds && block.audioTrackIds.length) {
+      box.appendChild(audioBox(block.audioTrackIds, tracks));
+    }
     const list = el('ol', 'ex-list');
     block.questions.forEach(function (question) {
       const li = el('li');
@@ -325,24 +402,8 @@ function blockNode(block, tracks) {
     return box;
   }
 
-  if (block.kind === 'transcript') {
-    const box = el('div', 'tr');
-    const head = el('div', 'tr-head');
-    head.appendChild(el('p', '', block.title || 'Recording script'));
-    if (block.source) head.appendChild(el('span', 'tr-src', block.source));
-    box.appendChild(head);
-    const body = el('div', 'tr-body');
-    block.lines.forEach(function (line) {
-      if (line.heading) body.appendChild(el('p', 'tr-h', line.heading));
-      if (!line.text) return;
-      const p = el('p', 'tr-line');
-      if (line.speaker) p.appendChild(el('strong', '', line.speaker));
-      p.appendChild(document.createTextNode(line.text));
-      body.appendChild(p);
-    });
-    box.appendChild(body);
-    return box;
-  }
+  // The script lives in the full-screen modal, never inline.
+  if (block.kind === 'transcript') return null;
 
   const list = el('ol', 'steps');
   block.items.forEach(function (item) {
@@ -365,14 +426,14 @@ function render() {
 
   if (slide.blocks && slide.blocks.length) {
     const blocks = el('div', 'blocks');
-    slide.blocks.forEach(function (block) { blocks.appendChild(blockNode(block, slide.audio)); });
+    slide.blocks.forEach(function (block) {
+      const node = blockNode(block, slide.audio);
+      if (node) blocks.appendChild(node);
+    });
     wrap.appendChild(blocks);
   }
 
-  let placed = [];
-  (slide.blocks || []).forEach(function (block) {
-    if (block.kind === 'audio') placed = placed.concat(block.trackIds || []);
-  });
+  const placed = placedAudio(slide);
   const looseTracks = (slide.audio || []).filter(function (track) {
     return placed.indexOf(track.id) === -1;
   });
@@ -413,10 +474,126 @@ function render() {
   countEl.textContent = 'Slide ' + (index + 1) + ' / ' + data.slides.length;
   const hasExercise = (slide.blocks || []).some(function (block) { return block.kind === 'exercise'; });
   document.getElementById('answersBtn').style.display = hasExercise ? '' : 'none';
+  document.getElementById('scriptBtn').style.display = scriptContext(slide) ? '' : 'none';
   stageEl.scrollTop = 0;
 }
 
+// ── Recording script modal ──────────────────────────────────────────────────
+// The book ships no per-line timestamps, so each line's window is estimated
+// from its length across the track's real duration. Clicking a line seeks
+// there, which keeps the estimate honest and lets the modal be driven live.
+
+let scriptOpen = false;
+let smDuration = 0;
+let smItems = [];
+let smActive = -1;
+const smEl = document.getElementById('scriptModal');
+const smAudio = document.getElementById('smAudio');
+const smLines = document.getElementById('smLines');
+const smMeta = document.getElementById('smMeta');
+
+function openScript() {
+  const ctx = scriptContext(data.slides[index]);
+  if (!ctx) return;
+  document.querySelectorAll('audio').forEach(function (other) { other.pause(); });
+  scriptOpen = true;
+  smEl.hidden = false;
+  smAudio.src = ctx.track.src;
+  smMeta.textContent = ctx.track.label + (ctx.transcripts[0].source ? ' · ' + ctx.transcripts[0].source : '');
+  smDuration = 0;
+  smActive = -1;
+  smItems = [];
+  smLines.innerHTML = '';
+
+  const lines = [];
+  ctx.transcripts.forEach(function (block) {
+    block.lines.forEach(function (line) { lines.push(line); });
+  });
+  let total = 0;
+  lines.forEach(function (line) { if (line.text) total += line.text.length; });
+
+  let consumed = 0;
+  lines.forEach(function (line) {
+    if (line.heading) smLines.appendChild(el('p', 'sm-h', line.heading));
+    if (!line.text) return;
+    const fraction = total ? consumed / total : 0;
+    consumed += line.text.length;
+
+    const button = el('button', 'sm-line');
+    button.type = 'button';
+    if (line.speaker) button.appendChild(el('b', '', line.speaker));
+    const text = el('span', 'sm-text');
+    const words = line.text.split(' ');
+    const wordRefs = [];
+    words.forEach(function (word, wordIndex) {
+      const wordEl = el('span', 'w', word);
+      wordRefs.push(wordEl);
+      text.appendChild(wordEl);
+      if (wordIndex < words.length - 1) text.appendChild(document.createTextNode(' '));
+    });
+    button.appendChild(text);
+    button.addEventListener('click', function () { seekScript(fraction); });
+    smLines.appendChild(button);
+    smItems.push({ btn: button, words: wordRefs, fraction: fraction });
+  });
+
+  smAudio.currentTime = 0;
+  smAudio.play().catch(function () {});
+}
+
+function closeScript() {
+  if (!scriptOpen) return;
+  scriptOpen = false;
+  smEl.hidden = true;
+  smAudio.pause();
+}
+
+function seekScript(fraction) {
+  if (!smDuration) return;
+  smAudio.currentTime = Math.max(0, Math.min(fraction * smDuration, smDuration));
+  smAudio.play().catch(function () {});
+  paintScript();
+}
+
+function paintScript() {
+  if (!smItems.length) return;
+  const current = smAudio.currentTime || 0;
+  const starts = smItems.map(function (item) { return item.fraction * smDuration; });
+  let active = 0;
+  starts.forEach(function (start, itemIndex) {
+    if (smDuration && current >= start) active = itemIndex;
+  });
+
+  smItems.forEach(function (item, itemIndex) {
+    const on = itemIndex === active;
+    item.btn.classList.toggle('on', on);
+    if (!on) {
+      item.words.forEach(function (word) { word.classList.remove('on'); });
+      return;
+    }
+    const start = starts[itemIndex];
+    const end = itemIndex + 1 < smItems.length ? starts[itemIndex + 1] : (smDuration || start);
+    const ratio = end > start ? Math.min(1, Math.max(0, (current - start) / (end - start))) : 1;
+    const spoken = Math.floor(ratio * item.words.length);
+    item.words.forEach(function (word, wordIndex) { word.classList.toggle('on', wordIndex < spoken); });
+  });
+
+  if (active !== smActive) {
+    smActive = active;
+    smItems[active].btn.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+
+smAudio.addEventListener('loadedmetadata', function () {
+  smDuration = smAudio.duration || 0;
+  paintScript();
+});
+smAudio.addEventListener('timeupdate', paintScript);
+document.getElementById('smClose').addEventListener('click', closeScript);
+document.getElementById('scriptBtn').addEventListener('click', openScript);
+
 function go(step) {
+  closeScript();
   index = Math.max(0, Math.min(data.slides.length - 1, index + step));
   render();
 }
@@ -436,10 +613,20 @@ document.getElementById('fullBtn').addEventListener('click', function () {
   else document.documentElement.requestFullscreen().catch(function () {});
 });
 document.addEventListener('keydown', function (event) {
+  if (scriptOpen) {
+    if (event.key === 'Escape') closeScript();
+    else if (event.key === ' ') {
+      event.preventDefault();
+      if (smAudio.paused) smAudio.play().catch(function () {});
+      else smAudio.pause();
+    }
+    return;
+  }
   if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') { event.preventDefault(); go(1); }
   else if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); go(-1); }
   else if (event.key === 'n' || event.key === 'N') { notesOpen = !notesOpen; render(); }
   else if (event.key === 'a' || event.key === 'A') { answersOpen = !answersOpen; render(); }
+  else if (event.key === 's' || event.key === 'S') { if (scriptContext(data.slides[index])) openScript(); }
   else if (event.key === 'f' || event.key === 'F') { document.getElementById('fullBtn').click(); }
 });
 

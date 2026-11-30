@@ -188,7 +188,7 @@ export const dashboard: Dictionary['dashboard'] = {
     storageError: 'Không lưu được bài giảng trên thiết bị này.',
     incomplete: 'Cần có tiêu đề và ít nhất một trang chiếu.',
 
-    presentHint: '← → chuyển trang · A đáp án · N ghi chú · F toàn màn hình · Esc đóng',
+    presentHint: '← → chuyển trang · A đáp án · S băng ghi âm · N ghi chú · F toàn màn hình · Esc đóng',
     notes: 'Ghi chú',
     fullscreen: 'Toàn màn hình',
     exit: 'Thoát',
@@ -208,6 +208,9 @@ export const dashboard: Dictionary['dashboard'] = {
     answers: 'Đáp án',
     tapToReveal: 'Chạm để xem đáp án',
     transcript: 'Băng ghi âm',
+    play: 'Phát',
+    pause: 'Tạm dừng',
+    scriptHint: 'Bấm vào câu bất kỳ để tua audio tới đó · Space phát/tạm dừng · Esc đóng',
     goal: 'Mục tiêu hôm nay',
     audioLabel: 'Âm thanh',
   },

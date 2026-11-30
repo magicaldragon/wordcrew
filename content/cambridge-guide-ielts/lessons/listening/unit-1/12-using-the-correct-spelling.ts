@@ -81,6 +81,7 @@ const lesson: TeachingLesson = {
         {
           kind: 'exercise',
           instructions: 'Track 3 · listen and write the letters you hear.',
+          audioTrackIds: ['track-3'],
           questions: [
             { id: '1', prompt: '1', answer: 'F', explanation: '“I think it starts with an F.”' },
             { id: '2', prompt: '2', answer: 'LL', explanation: '“I’m pretty sure it’s double L.”' },
@@ -93,10 +94,6 @@ const lesson: TeachingLesson = {
               explanation: '“Do you know if it’s spelt with a C-H or S-H?”',
             },
           ],
-        },
-        {
-          kind: 'audio',
-          trackIds: ['track-3'],
         },
         {
           kind: 'transcript',
@@ -134,6 +131,7 @@ const lesson: TeachingLesson = {
           kind: 'exercise',
           instructions:
             'Track 4 · complete notes 1–5 with NO MORE THAN ONE WORD AND/OR A NUMBER.',
+          audioTrackIds: ['track-4'],
           questions: [
             {
               id: '1',
@@ -169,11 +167,6 @@ const lesson: TeachingLesson = {
           ],
         },
         {
-          kind: 'audio',
-          trackIds: ['track-4'],
-          caption: 'Full script: Exercise 2.3 — same recording.',
-        },
-        {
           kind: 'callout',
           tone: 'example',
           title: 'Watch the word limit',
@@ -200,6 +193,7 @@ const lesson: TeachingLesson = {
         {
           kind: 'exercise',
           instructions: 'Track 4 · listen again and complete the extracts from the conversations.',
+          audioTrackIds: ['track-4b'],
           questions: [
             {
               id: 'a',
@@ -238,10 +232,6 @@ const lesson: TeachingLesson = {
               explanation: 'Conversation 5 — a registration number.',
             },
           ],
-        },
-        {
-          kind: 'audio',
-          trackIds: ['track-4b'],
         },
         {
           kind: 'transcript',

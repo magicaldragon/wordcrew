@@ -77,6 +77,7 @@ const lesson: TeachingLesson = {
           instructions:
             'Track 2 · listen once. Choose FOUR answers from the box A–F. Section 1 is given as the example.',
           note: 'Contexts: A shopping for food · B discussing an assignment · C organising a party · D describing a research project · E buying presents · F explaining how something works',
+          audioTrackIds: ['track-2'],
           questions: [
             {
               id: '1',
@@ -109,10 +110,6 @@ const lesson: TeachingLesson = {
                 '“an ecology student giving a presentation about a recent field trip to Canada.”',
             },
           ],
-        },
-        {
-          kind: 'audio',
-          trackIds: ['track-2'],
         },
         {
           kind: 'transcript',
@@ -234,6 +231,7 @@ const lesson: TeachingLesson = {
         {
           kind: 'exercise',
           instructions: 'Track 2 · listen again. Write the number of speakers and who they are.',
+          audioTrackIds: ['track-2b'],
           questions: [
             {
               id: '1',
@@ -264,10 +262,6 @@ const lesson: TeachingLesson = {
                 'A presentation: “an ecology student giving a presentation about a recent field trip.”',
             },
           ],
-        },
-        {
-          kind: 'audio',
-          trackIds: ['track-2b'],
         },
         {
           kind: 'transcript',
