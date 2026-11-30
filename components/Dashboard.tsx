@@ -268,17 +268,19 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
     // is listed even when signed out on purpose — that shelf is where a brand-new
     // student is told to sign in, so hiding it would hide the only door into a class.
     items.splice(1, 0, { id: 'class', label: t.nav.class, icon: 'user', ...t.sections.class });
+    // The coursebook library is readable by everyone; only admins can build or change
+    // lessons, so the tab stays visible while the editing controls stay gated.
+    const classIndex = items.findIndex((item) => item.id === 'class');
+    items.splice(classIndex + 1, 0, {
+      id: 'teaching',
+      label: t.nav.teaching,
+      icon: 'folder',
+      ...t.sections.teaching,
+    });
     if (showTools) {
       items.splice(1, 0, { id: 'tools', label: t.nav.tools, icon: 'wrench', ...t.sections.tools });
     }
     if (admin) {
-      const classIndex = items.findIndex((item) => item.id === 'class');
-      items.splice(classIndex + 1, 0, {
-        id: 'teaching',
-        label: t.nav.teaching,
-        icon: 'folder',
-        ...t.sections.teaching,
-      });
       items.push({ id: 'admin', label: t.nav.admin, icon: 'wrench', ...t.sections.admin });
       items.push({ id: 'accounts', label: t.nav.accounts, icon: 'user', ...t.sections.accounts });
     }
@@ -287,7 +289,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
   // A section can disappear while it is open (sign-out, revoked admin, the tool gate
   // closing); fall back to Games.
   const current =
-    ((section === 'admin' || section === 'accounts' || section === 'teaching') && !admin) ||
+    ((section === 'admin' || section === 'accounts') && !admin) ||
     (section === 'tools' && !showTools)
       ? 'games'
       : section;

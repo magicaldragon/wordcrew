@@ -1,19 +1,24 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 import { confirmDialog, toast } from './Feedback';
 import { useT } from '../i18n/useT';
 import { downloadLessonHtml } from '../services/teachingExport';
-import { fileToDataUrl, readPdfPageCount, renderPdfPages } from '../services/lessonBuilder';
+import { extractPdfPages, fileToDataUrl, readPdfPageCount } from '../services/lessonBuilder';
+import { CAMBRIDGE_BOOK, loadBookLesson } from '../content/cambridgeGuide';
 import {
-  CAMBRIDGE_GUIDE_LESSON,
   deleteStoredLesson,
   lessonAudioCount,
   lessonSlideCount,
   listStoredLessons,
   makeId,
   saveStoredLesson,
+  slideBullets,
+  withSlideBullets,
+  type BookLessonRef,
   type LessonAudio,
+  type LessonBlock,
   type LessonSlide,
+  type TeachingBook,
   type TeachingLesson,
 } from '../services/teachingMaterials';
 
@@ -32,8 +37,9 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
   const [stored, setStored] = useState<TeachingLesson[]>([]);
   const [loading, setLoading] = useState(true);
   const [presenting, setPresenting] = useState<TeachingLesson | null>(null);
-  const [building, setBuilding] = useState(false);
+  const [openingId, setOpeningId] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+  const [building, setBuilding] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,7 +54,33 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
     };
   }, []);
 
-  const lessons = useMemo(() => [CAMBRIDGE_GUIDE_LESSON, ...stored], [stored]);
+  const openLesson = async (ref: BookLessonRef) => {
+    if (ref.status !== 'ready') return;
+    setOpeningId(ref.id);
+    try {
+      const lesson = await loadBookLesson(ref.file);
+      if (lesson) setPresenting(lesson);
+      else toast(copy.loadFailed, 'error');
+    } catch {
+      toast(copy.loadFailed, 'error');
+    } finally {
+      setOpeningId(null);
+    }
+  };
+
+  const downloadBookLesson = async (ref: BookLessonRef) => {
+    if (ref.status !== 'ready') return;
+    setDownloadingId(ref.id);
+    try {
+      const lesson = await loadBookLesson(ref.file);
+      if (!lesson) throw new Error('missing lesson');
+      await downloadLessonHtml(lesson);
+    } catch {
+      toast(copy.downloadFailed, 'error');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
 
   const handleDownload = async (lesson: TeachingLesson) => {
     setDownloadingId(lesson.id);
@@ -90,18 +122,35 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
           <span className="text-sm text-[var(--wn-9)]">…</span>
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {lessons.map((lesson) => (
-            <LessonCard
-              key={lesson.id}
-              lesson={lesson}
-              downloading={downloadingId === lesson.id}
-              canDelete={canCreate && !lesson.builtIn}
-              onPresent={() => setPresenting(lesson)}
-              onDownload={() => void handleDownload(lesson)}
-              onDelete={() => void handleDelete(lesson)}
-            />
-          ))}
+        <div className="space-y-6">
+          <BookLibrary
+            book={CAMBRIDGE_BOOK}
+            openingId={openingId}
+            downloadingId={downloadingId}
+            onPresent={(ref) => void openLesson(ref)}
+            onDownload={(ref) => void downloadBookLesson(ref)}
+          />
+
+          {stored.length > 0 && (
+            <section className="space-y-3">
+              <h3 className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
+                {copy.yourLessons}
+              </h3>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {stored.map((lesson) => (
+                  <LessonCard
+                    key={lesson.id}
+                    lesson={lesson}
+                    downloading={downloadingId === lesson.id}
+                    canDelete={canCreate}
+                    onPresent={() => setPresenting(lesson)}
+                    onDownload={() => void handleDownload(lesson)}
+                    onDelete={() => void handleDelete(lesson)}
+                  />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       )}
 
@@ -118,6 +167,115 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
   );
 };
 
+/** The whole coursebook, browsed by skill → unit → lesson. */
+const BookLibrary: React.FC<{
+  book: TeachingBook;
+  openingId: string | null;
+  downloadingId: string | null;
+  onPresent: (ref: BookLessonRef) => void;
+  onDownload: (ref: BookLessonRef) => void;
+}> = ({ book, openingId, downloadingId, onPresent, onDownload }) => {
+  const copy = useT('dashboard').teaching;
+  const lessons = book.skills.flatMap((skill) => skill.units.flatMap((unit) => unit.lessons));
+  const ready = lessons.filter((lesson) => lesson.status === 'ready').length;
+
+  return (
+    <section className="wc-card overflow-hidden">
+      <header className="border-b border-[var(--wn-4)] bg-[linear-gradient(135deg,#0f7a3a,#082818)] px-5 py-4 text-white">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-white/70">
+              {copy.bookLibrary}
+            </p>
+            <h2 className="mt-1 text-lg font-black leading-tight">{book.title}</h2>
+            <p className="mt-0.5 text-xs text-white/70">{book.subtitle}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-[0.7rem] font-semibold text-white/80">
+              {copy.readyOf(ready, lessons.length)}
+            </p>
+            <p className="text-[0.65rem] text-white/55">{book.level}</p>
+          </div>
+        </div>
+      </header>
+
+      <div className="space-y-4 p-4">
+        {book.skills.map((skill) => (
+          <div key={skill.id} className="rounded-xl border border-[var(--wn-4)]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--wn-4)] px-4 py-2.5">
+              <h3 className="text-sm font-bold text-[var(--wn-12)]">{skill.title}</h3>
+              <span className="text-[0.7rem] text-[var(--wn-9)]">
+                {copy.pagesRange(skill.pages)}
+              </span>
+            </div>
+
+            {skill.units.length === 0 ? (
+              <p className="px-4 py-3 text-xs text-[var(--wn-9)]">{copy.notDigitised}</p>
+            ) : (
+              <div className="divide-y divide-[var(--wn-4)]">
+                {skill.units.map((unit) => (
+                  <div key={unit.id} className="px-4 py-3">
+                    <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
+                      {unit.title}
+                      {unit.pages ? ` · ${unit.pages}` : ''}
+                    </p>
+                    <ul className="mt-2 space-y-2">
+                      {unit.lessons.map((ref) => (
+                        <li
+                          key={ref.id}
+                          className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-2"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-semibold text-[var(--wn-12)]">
+                              {ref.title}
+                            </p>
+                            <p className="truncate text-[0.7rem] text-[var(--wn-9)]">
+                              {ref.subtitle ? `${ref.subtitle} · ` : ''}
+                              {copy.pageLabel(ref.pages)}
+                            </p>
+                          </div>
+
+                          {ref.status === 'ready' ? (
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => onPresent(ref)}
+                                disabled={openingId === ref.id}
+                                className="wc-btn wc-btn-primary wc-btn-sm"
+                              >
+                                <Icon name="play" size={13} />
+                                {openingId === ref.id ? copy.loading : copy.present}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onDownload(ref)}
+                                disabled={downloadingId === ref.id}
+                                title={copy.downloadTitle}
+                                aria-label={copy.downloadTitle}
+                                className="wc-btn wc-btn-secondary wc-btn-sm"
+                              >
+                                <Icon name="save" size={13} />
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
+                              {copy.planned}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
 const LessonCard: React.FC<{
   lesson: TeachingLesson;
   downloading: boolean;
@@ -127,26 +285,37 @@ const LessonCard: React.FC<{
   onDelete: () => void;
 }> = ({ lesson, downloading, canDelete, onPresent, onDownload, onDelete }) => {
   const copy = useT('dashboard').teaching;
-  const cover = lesson.slides.find((slide) => slide.image)?.image;
+  const firstSlide = lesson.slides[0];
 
   return (
     <article className="wc-card flex flex-col overflow-hidden">
-      <div className="relative h-36 shrink-0 bg-[var(--wn-2)]">
-        {cover ? (
-          <img
-            src={cover}
-            alt=""
-            loading="lazy"
-            className="h-full w-full object-cover object-top"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[var(--wa-3)] to-[var(--wn-3)] text-[var(--wa-11)]">
-            <Icon name="folder" size={38} />
+      <div className="relative h-36 shrink-0 overflow-hidden bg-[linear-gradient(135deg,#0f7a3a,#082818)]">
+        <div
+          aria-hidden
+          className="absolute inset-0 opacity-20"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)',
+            backgroundSize: '16px 16px',
+          }}
+        />
+        <div className="relative flex h-full flex-col justify-between p-4 text-white">
+          <div className="flex items-start justify-between gap-2">
+            <span className="rounded-full bg-black/25 px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wider">
+              {lesson.builtIn ? copy.readyMade : copy.yourLesson}
+            </span>
+            <Icon name="type" size={18} className="text-white/60" />
           </div>
-        )}
-        <span className="absolute left-3 top-3 rounded-full bg-black/65 px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wider text-white">
-          {lesson.builtIn ? copy.readyMade : copy.yourLesson}
-        </span>
+          <div className="min-w-0">
+            {firstSlide?.kicker && (
+              <p className="truncate text-[0.6rem] font-bold uppercase tracking-[0.18em] text-white/70">
+                {firstSlide.kicker}
+              </p>
+            )}
+            <p className="mt-0.5 line-clamp-2 text-[0.95rem] font-black leading-snug">
+              {firstSlide?.title ?? lesson.title}
+            </p>
+          </div>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -206,13 +375,295 @@ const LessonCard: React.FC<{
   );
 };
 
+// ── Native slide blocks ──────────────────────────────────────────────────────
+
+const CALLOUT_TONES = {
+  tip: {
+    box: 'border-emerald-400/45 bg-emerald-400/10',
+    label: 'text-emerald-300',
+    icon: 'check' as const,
+  },
+  example: {
+    box: 'border-sky-400/45 bg-sky-400/10',
+    label: 'text-sky-300',
+    icon: 'type' as const,
+  },
+  remember: {
+    box: 'border-amber-400/45 bg-amber-400/10',
+    label: 'text-amber-300',
+    icon: 'trophy' as const,
+  },
+};
+
+const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
+  block,
+  revealAnswers,
+}) => {
+  if (block.kind === 'bullets') {
+    return (
+      <ul className="space-y-2.5">
+        {block.items.map((item, itemIndex) => (
+          <li
+            key={itemIndex}
+            className="relative pl-5 text-sm leading-relaxed text-white/85 md:text-base"
+          >
+            <span className="absolute left-0 top-[0.6em] h-1.5 w-1.5 rounded-full bg-emerald-300" />
+            {item}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (block.kind === 'cards') {
+    const columns =
+      block.items.length === 3
+        ? 'sm:grid-cols-3'
+        : block.items.length === 4
+          ? 'sm:grid-cols-2 lg:grid-cols-4'
+          : 'sm:grid-cols-2 lg:grid-cols-3';
+    return (
+      <div className={`grid gap-3 ${columns}`}>
+        {block.items.map((item, itemIndex) => (
+          <div
+            key={itemIndex}
+            className="rounded-xl border border-white/10 bg-white/[0.045] p-4 transition-colors hover:bg-white/[0.07]"
+          >
+            <p className="text-[0.95rem] font-bold leading-snug text-white">{item.title}</p>
+            {item.body && (
+              <p className="mt-1 text-[0.8rem] leading-relaxed text-white/60">{item.body}</p>
+            )}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (block.kind === 'table') {
+    return (
+      <div>
+        <div className="overflow-x-auto rounded-xl border border-white/10">
+          <table className="w-full border-collapse text-left text-[0.82rem] md:text-sm">
+            <thead>
+              <tr className="bg-white/[0.06]">
+                {block.headers.map((header, headerIndex) => (
+                  <th
+                    key={headerIndex}
+                    scope="col"
+                    className="whitespace-nowrap px-3 py-2.5 text-[0.65rem] font-bold uppercase tracking-wider text-white/55"
+                  >
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {block.rows.map((row, rowIndex) => (
+                <tr key={rowIndex} className="border-t border-white/10">
+                  {row.map((cell, cellIndex) => (
+                    <td
+                      key={cellIndex}
+                      className={`px-3 py-2.5 align-top leading-relaxed ${
+                        cellIndex === 0 ? 'font-semibold text-white/90' : 'text-white/70'
+                      }`}
+                    >
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {block.caption && <p className="mt-2 text-xs text-white/45">{block.caption}</p>}
+      </div>
+    );
+  }
+
+  if (block.kind === 'split') {
+    return (
+      <div className="grid gap-3 md:grid-cols-2">
+        {[block.left, block.right].map((panel) => (
+          <div key={panel.title} className="rounded-xl border border-white/10 bg-white/[0.045] p-4">
+            <p className="mb-2.5 flex items-center gap-2 text-[0.7rem] font-bold uppercase tracking-wider text-emerald-300">
+              <span className="h-3 w-1 rounded-full bg-emerald-300" />
+              {panel.title}
+            </p>
+            <ul className="space-y-2">
+              {panel.items.map((item, itemIndex) => (
+                <li key={itemIndex} className="relative pl-4 text-[0.85rem] leading-relaxed text-white/75">
+                  <span className="absolute left-0 top-[0.6em] h-1 w-1 rounded-full bg-white/40" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  if (block.kind === 'callout') {
+    const tone = CALLOUT_TONES[block.tone];
+    return (
+      <div className={`rounded-r-xl border-l-4 p-4 ${tone.box}`}>
+        <p className={`mb-1 flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-widest ${tone.label}`}>
+          <Icon name={tone.icon} size={12} />
+          {block.title ?? block.tone}
+        </p>
+        <p className="text-sm leading-relaxed text-white/80">{block.body}</p>
+      </div>
+    );
+  }
+
+  if (block.kind === 'exercise') {
+    return <ExerciseBlock block={block} revealAnswers={revealAnswers} />;
+  }
+
+  if (block.kind === 'transcript') {
+    return <TranscriptBlock block={block} />;
+  }
+
+  return (
+    <ol className="space-y-3">
+      {block.items.map((item, itemIndex) => (
+        <li key={itemIndex} className="relative pl-11">
+          <span className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-400/10 text-[0.7rem] font-bold tabular-nums text-emerald-300">
+            {String(itemIndex + 1).padStart(2, '0')}
+          </span>
+          <p className="text-[0.95rem] font-bold leading-snug text-white">{item.title}</p>
+          {item.body && (
+            <p className="mt-0.5 text-[0.82rem] leading-relaxed text-white/60">{item.body}</p>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+};
+
+/** A coursebook exercise: the answer stays hidden until the teacher reveals it. */
+const ExerciseBlock: React.FC<{
+  block: Extract<LessonBlock, { kind: 'exercise' }>;
+  revealAnswers: boolean;
+}> = ({ block, revealAnswers }) => {
+  const copy = useT('dashboard').teaching;
+  const [open, setOpen] = useState<string[]>([]);
+
+  const toggle = (id: string) => {
+    setOpen((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
+    );
+  };
+
+  return (
+    <div className="space-y-3">
+      {(block.title || block.instructions || block.note) && (
+        <div className="space-y-1">
+          {block.title && (
+            <p className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-300">
+              {block.title}
+            </p>
+          )}
+          {block.instructions && (
+            <p className="text-sm leading-relaxed text-white/75">{block.instructions}</p>
+          )}
+          {block.note && <p className="text-xs leading-relaxed text-white/50">{block.note}</p>}
+        </div>
+      )}
+
+      <ol className="space-y-2">
+        {block.questions.map((question) => {
+          const shown = revealAnswers || open.includes(question.id);
+          return (
+            <li key={question.id}>
+              <button
+                type="button"
+                onClick={() => toggle(question.id)}
+                aria-expanded={shown}
+                className={`w-full rounded-xl border p-3 text-left transition ${
+                  shown
+                    ? 'border-emerald-400/40 bg-emerald-400/[0.07]'
+                    : 'border-white/10 bg-white/[0.04] hover:bg-white/[0.07]'
+                }`}
+              >
+                <span className="flex gap-3">
+                  <span className="mt-0.5 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 px-1.5 text-[0.7rem] font-bold tabular-nums text-white/70">
+                    {question.id}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm leading-relaxed text-white/85 md:text-[0.95rem]">
+                      {question.prompt}
+                    </span>
+                    {shown ? (
+                      <span className="mt-2 block">
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-400/15 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-emerald-300">
+                          <Icon name="check" size={11} />
+                          {copy.answer}
+                          <span className="normal-case tracking-normal">{question.answer}</span>
+                        </span>
+                        {question.explanation && (
+                          <span className="mt-1.5 block text-xs leading-relaxed text-white/55">
+                            {question.explanation}
+                          </span>
+                        )}
+                      </span>
+                    ) : (
+                      <span className="mt-1 block text-[0.65rem] uppercase tracking-wider text-white/35">
+                        {copy.tapToReveal}
+                      </span>
+                    )}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+};
+
+const TranscriptBlock: React.FC<{ block: Extract<LessonBlock, { kind: 'transcript' }> }> = ({
+  block,
+}) => {
+  const copy = useT('dashboard').teaching;
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.045]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
+        <p className="text-[0.65rem] font-bold uppercase tracking-widest text-emerald-300">
+          {block.title ?? copy.transcript}
+        </p>
+        {block.source && <p className="text-[0.65rem] text-white/40">{block.source}</p>}
+      </div>
+      <div className="max-h-[48vh] space-y-1.5 overflow-y-auto px-4 py-3">
+        {block.lines.map((line, lineIndex) =>
+          line.heading ? (
+            <p
+              key={lineIndex}
+              className="pt-2 text-[0.65rem] font-bold uppercase tracking-wider text-white/45 first:pt-0"
+            >
+              {line.heading}
+            </p>
+          ) : (
+            <p key={lineIndex} className="text-[0.82rem] leading-relaxed text-white/75">
+              {line.speaker && <span className="mr-2 font-bold text-emerald-300">{line.speaker}</span>}
+              {line.text}
+            </p>
+          ),
+        )}
+      </div>
+    </div>
+  );
+};
+
 // ── Presenter ────────────────────────────────────────────────────────────────
 
 const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ lesson, onClose }) => {
   const copy = useT('dashboard').teaching;
   const [index, setIndex] = useState(0);
   const [notesOpen, setNotesOpen] = useState(false);
-  const [zoomed, setZoomed] = useState(false);
+  const [answersOpen, setAnswersOpen] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const slide = lesson.slides[index];
@@ -220,7 +671,6 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
   const go = useCallback(
     (step: number) => {
       setIndex((current) => Math.max(0, Math.min(lesson.slides.length - 1, current + step)));
-      setZoomed(false);
     },
     [lesson.slides.length],
   );
@@ -231,6 +681,11 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
     if (document.fullscreenElement) void document.exitFullscreen();
     else void node.requestFullscreen?.().catch(() => undefined);
   }, []);
+
+  // Answers belong to the exercise on the current slide; hide them on the next.
+  useEffect(() => {
+    setAnswersOpen(false);
+  }, [index]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -244,16 +699,17 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
         go(-1);
       } else if (event.key === 'n' || event.key === 'N') {
         setNotesOpen((open) => !open);
+      } else if (event.key === 'a' || event.key === 'A') {
+        setAnswersOpen((open) => !open);
       } else if (event.key === 'f' || event.key === 'F') {
         toggleFullscreen();
       } else if (event.key === 'Escape') {
-        if (zoomed) setZoomed(false);
-        else onClose();
+        onClose();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [go, onClose, toggleFullscreen, zoomed]);
+  }, [go, onClose, toggleFullscreen]);
 
   const handleDownload = async () => {
     setDownloading(true);
@@ -288,6 +744,20 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          {slide.blocks.some((block) => block.kind === 'exercise') && (
+            <button
+              type="button"
+              onClick={() => setAnswersOpen((open) => !open)}
+              aria-pressed={answersOpen}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                answersOpen
+                  ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-200'
+                  : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'
+              }`}
+            >
+              {copy.answers}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setNotesOpen((open) => !open)}
@@ -325,76 +795,57 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-hidden p-4 md:p-6">
-        <div
-          className={`mx-auto grid h-full max-w-7xl gap-5 ${
-            slide.image ? 'md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]' : 'grid-cols-1'
-          }`}
-        >
-          {slide.image && (
-            <div className="flex min-h-0 flex-col gap-2">
-              <button
-                type="button"
-                onClick={() => setZoomed(true)}
-                title={copy.enlarge}
-                className="flex min-h-[180px] flex-1 cursor-zoom-in items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white p-1"
-              >
-                <img
-                  src={slide.image}
-                  alt={slide.pageLabel ?? slide.title}
-                  className="max-h-full max-w-full object-contain"
-                />
-              </button>
-              {slide.pageLabel && (
-                <p className="text-center text-[0.7rem] text-white/40">{slide.pageLabel}</p>
-              )}
+      <main className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,0.10),transparent_55%)] px-4 py-6 md:px-10 md:py-9">
+        <article className="mx-auto w-full max-w-5xl">
+          {slide.kicker && (
+            <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.22em] text-emerald-300">
+              {slide.kicker}
+            </p>
+          )}
+          <h2 className="mt-2 text-2xl font-black leading-[1.12] md:text-4xl">{slide.title}</h2>
+          {slide.lead && (
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/60 md:text-base">
+              {slide.lead}
+            </p>
+          )}
+
+          <div className="mt-7 space-y-5">
+            {slide.blocks.map((block, blockIndex) => (
+              <BlockView key={blockIndex} block={block} revealAnswers={answersOpen} />
+            ))}
+          </div>
+
+          {slide.audio.length > 0 && (
+            <div className="mt-7 space-y-2">
+              <p className="text-[0.65rem] font-bold uppercase tracking-widest text-white/40">Audio</p>
+              {slide.audio.map((track) => (
+                <div key={track.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
+                  <p className="mb-2 text-xs font-semibold text-white/70">{track.label}</p>
+                  <audio
+                    controls
+                    preload="none"
+                    src={track.src}
+                    className="w-full"
+                    onPlay={(event) => pauseOthers(event.currentTarget)}
+                  />
+                </div>
+              ))}
             </div>
           )}
 
-          <div className={`min-h-0 overflow-y-auto pr-1 ${slide.image ? '' : 'mx-auto w-full max-w-4xl self-center'}`}>
-            {slide.kicker && (
-              <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.22em] text-emerald-300">
-                {slide.kicker}
+          {notesOpen && slide.notes && (
+            <div className="mt-6 rounded-r-xl border-l-4 border-emerald-300 bg-white/5 p-4 text-xs leading-relaxed text-white/65 md:text-sm">
+              <p className="mb-1 text-[0.65rem] font-bold uppercase tracking-widest text-emerald-300">
+                {copy.notes}
               </p>
-            )}
-            <h2 className="mt-2 text-2xl font-black leading-tight md:text-4xl">{slide.title}</h2>
-            <ul className="mt-5 space-y-3">
-              {slide.bullets.map((bullet, bulletIndex) => (
-                <li key={bulletIndex} className="relative pl-5 text-sm leading-relaxed text-white/85 md:text-base">
-                  <span className="absolute left-0 top-[0.55em] h-2 w-2 rounded-full bg-emerald-300" />
-                  {bullet}
-                </li>
-              ))}
-            </ul>
+              {slide.notes}
+            </div>
+          )}
 
-            {slide.audio.length > 0 && (
-              <div className="mt-6 space-y-2">
-                <p className="text-[0.65rem] font-bold uppercase tracking-widest text-white/40">Audio</p>
-                {slide.audio.map((track) => (
-                  <div key={track.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
-                    <p className="mb-2 text-xs font-semibold text-white/70">{track.label}</p>
-                    <audio
-                      controls
-                      preload="none"
-                      src={track.src}
-                      className="w-full"
-                      onPlay={(event) => pauseOthers(event.currentTarget)}
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {notesOpen && slide.notes && (
-              <div className="mt-6 rounded-r-xl border-l-4 border-emerald-300 bg-white/5 p-4 text-xs leading-relaxed text-white/65 md:text-sm">
-                <p className="mb-1 text-[0.65rem] font-bold uppercase tracking-widest text-emerald-300">
-                  {copy.notes}
-                </p>
-                {slide.notes}
-              </div>
-            )}
-          </div>
-        </div>
+          {slide.pageLabel && (
+            <p className="mt-6 text-center text-[0.7rem] text-white/35">{slide.pageLabel}</p>
+          )}
+        </article>
       </main>
 
       <footer className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-3 md:px-6">
@@ -434,18 +885,6 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
         </button>
       </footer>
       <p className="hidden pb-2 text-center text-[0.6rem] text-white/25 md:block">{copy.presentHint}</p>
-
-      {zoomed && slide.image && (
-        <div
-          className="fixed inset-0 z-[90] flex cursor-zoom-out items-center justify-center bg-black/95 p-6"
-          onClick={() => setZoomed(false)}
-        >
-          <img src={slide.image} alt="" className="max-h-full max-w-full object-contain" />
-          <span className="absolute right-5 top-5 rounded-lg bg-white/10 px-3 py-1.5 text-xs text-white/70">
-            {copy.close}
-          </span>
-        </div>
-      )}
     </div>
   );
 };
@@ -521,15 +960,17 @@ const LessonBuilder: React.FC<{
     setError('');
     setProgressLabel(copy.generating);
     try {
-      const rendered = await renderPdfPages(pdf, fromPage, toPage, (done, total) => {
+      const extracted = await extractPdfPages(pdf, fromPage, toPage, (done, total) => {
         setProgressLabel(copy.renderProgress(done, total));
       });
-      const newSlides: LessonSlide[] = rendered.map((page) => ({
+      if (extracted.length > 0 && extracted.every((page) => !page.text)) {
+        toast(copy.noTextFound, 'info');
+      }
+      const newSlides: LessonSlide[] = extracted.map((page) => ({
         id: makeId(),
         title: firstLine(page.text) || `${copy.slideTitle} · ${page.pageNumber}`,
-        bullets: textToBullets(page.text),
+        blocks: page.text ? [{ kind: 'bullets', items: textToBullets(page.text) }] : [],
         notes: '',
-        image: page.image,
         pageLabel: `Page ${page.pageNumber}`,
         audio: [],
       }));
@@ -537,11 +978,16 @@ const LessonBuilder: React.FC<{
         id: makeId(),
         kicker: source.trim() || copy.defaultSource,
         title: title.trim() || subtitle.trim() || copy.createTitle,
-        bullets: [
-          subtitle.trim(),
-          `${copy.pagesLabel}: ${fromPage}${toPage !== fromPage ? `–${toPage}` : ''}`,
-          level.trim(),
-        ].filter(Boolean),
+        lead: subtitle.trim(),
+        blocks: [
+          {
+            kind: 'bullets',
+            items: [
+              `${copy.pagesLabel}: ${fromPage}${toPage !== fromPage ? `–${toPage}` : ''}`,
+              level.trim(),
+            ].filter(Boolean),
+          },
+        ],
         notes: '',
         pageLabel: copy.slidesLabel,
         audio: [],
@@ -569,6 +1015,12 @@ const LessonBuilder: React.FC<{
 
   const updateSlide = (id: string, patch: Partial<LessonSlide>) => {
     setSlides((current) => current.map((slide) => (slide.id === id ? { ...slide, ...patch } : slide)));
+  };
+
+  const editBullets = (slide: LessonSlide, value: string) => {
+    setSlides((current) =>
+      current.map((item) => (item.id === slide.id ? withSlideBullets(item, value.split('\n')) : item)),
+    );
   };
 
   const attachAudio = (slideId: string, audioId: string) => {
@@ -618,7 +1070,11 @@ const LessonBuilder: React.FC<{
         }
         resolvedSlides.push({
           ...slide,
-          bullets: slide.bullets.map((bullet) => bullet.trim()).filter(Boolean),
+          blocks: slide.blocks.map((block): LessonBlock =>
+            block.kind === 'bullets'
+              ? { kind: 'bullets', items: block.items.map((item) => item.trim()).filter(Boolean) }
+              : block,
+          ),
           audio,
         });
       }
@@ -828,103 +1284,86 @@ const LessonBuilder: React.FC<{
             ) : (
               <div className="space-y-3">
                 {slides.map((slide, slideIndex) => (
-                  <div
-                    key={slide.id}
-                    className="grid gap-3 rounded-xl border border-[var(--wn-4)] p-3 sm:grid-cols-[130px_minmax(0,1fr)]"
-                  >
-                    <div className="flex flex-col gap-2">
-                      {slide.image ? (
-                        <img
-                          src={slide.image}
-                          alt=""
-                          className="h-32 w-full rounded-lg border border-[var(--wn-4)] bg-white object-contain"
-                        />
-                      ) : (
-                        <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-[var(--wn-4)] text-[var(--wn-8)]">
-                          <Icon name="type" size={22} />
-                        </div>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => setSlides((current) => current.filter((item) => item.id !== slide.id))}
-                        className="text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--wn-8)] transition hover:text-[var(--danger)]"
-                      >
-                        {copy.removeSlide}
-                      </button>
-                    </div>
-
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-[0.65rem] font-bold uppercase tracking-wider text-[var(--wn-8)]">
-                          {copy.slideN(slideIndex + 1)}
-                        </span>
+                  <div key={slide.id} className="space-y-2 rounded-xl border border-[var(--wn-4)] p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[0.65rem] font-bold uppercase tracking-wider text-[var(--wn-8)]">
+                        {copy.slideN(slideIndex + 1)}
+                      </span>
+                      <div className="flex items-center gap-3">
                         {slide.pageLabel && (
                           <span className="text-[0.65rem] text-[var(--wn-8)]">{slide.pageLabel}</span>
                         )}
+                        <button
+                          type="button"
+                          onClick={() => setSlides((current) => current.filter((item) => item.id !== slide.id))}
+                          className="text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--wn-8)] transition hover:text-[var(--danger)]"
+                        >
+                          {copy.removeSlide}
+                        </button>
                       </div>
-                      <input
-                        value={slide.title}
-                        onChange={(event) => updateSlide(slide.id, { title: event.target.value })}
-                        className={INPUT_CLASS}
-                        placeholder={copy.slideTitle}
-                        aria-label={copy.slideTitle}
-                      />
-                      <textarea
-                        value={slide.bullets.join('\n')}
-                        onChange={(event) => updateSlide(slide.id, { bullets: event.target.value.split('\n') })}
-                        className={INPUT_CLASS}
-                        rows={4}
-                        placeholder={copy.bulletsLabel}
-                        aria-label={copy.bulletsLabel}
-                      />
-                      <textarea
-                        value={slide.notes ?? ''}
-                        onChange={(event) => updateSlide(slide.id, { notes: event.target.value })}
-                        className={INPUT_CLASS}
-                        rows={2}
-                        placeholder={copy.notesLabel}
-                        aria-label={copy.notesLabel}
-                      />
+                    </div>
+                    <input
+                      value={slide.title}
+                      onChange={(event) => updateSlide(slide.id, { title: event.target.value })}
+                      className={INPUT_CLASS}
+                      placeholder={copy.slideTitle}
+                      aria-label={copy.slideTitle}
+                    />
+                    <textarea
+                      value={slideBullets(slide).join('\n')}
+                      onChange={(event) => editBullets(slide, event.target.value)}
+                      className={INPUT_CLASS}
+                      rows={4}
+                      placeholder={copy.bulletsLabel}
+                      aria-label={copy.bulletsLabel}
+                    />
+                    <textarea
+                      value={slide.notes ?? ''}
+                      onChange={(event) => updateSlide(slide.id, { notes: event.target.value })}
+                      className={INPUT_CLASS}
+                      rows={2}
+                      placeholder={copy.notesLabel}
+                      aria-label={copy.notesLabel}
+                    />
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        {slide.audio.map((track) => (
-                          <span
-                            key={track.id}
-                            className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--wa-2)] px-3 py-1 text-[0.7rem] font-semibold text-[var(--wa-11)]"
+                    <div className="flex flex-wrap items-center gap-2">
+                      {slide.audio.map((track) => (
+                        <span
+                          key={track.id}
+                          className="inline-flex max-w-full items-center gap-2 rounded-full bg-[var(--wa-2)] px-3 py-1 text-[0.7rem] font-semibold text-[var(--wa-11)]"
+                        >
+                          <Icon name="volume" size={11} />
+                          <span className="max-w-[160px] truncate">{track.label}</span>
+                          <button
+                            type="button"
+                            aria-label={copy.removeAudio}
+                            onClick={() => removeAudio(slide.id, track.id)}
+                            className="text-[var(--wa-10)] transition hover:text-[var(--danger)]"
                           >
-                            <Icon name="volume" size={11} />
-                            <span className="max-w-[160px] truncate">{track.label}</span>
-                            <button
-                              type="button"
-                              aria-label={copy.removeAudio}
-                              onClick={() => removeAudio(slide.id, track.id)}
-                              className="text-[var(--wa-10)] transition hover:text-[var(--danger)]"
-                            >
-                              <Icon name="close" size={11} />
-                            </button>
-                          </span>
-                        ))}
-                        {audioLibrary.length > 0 && (
-                          <select
-                            value=""
-                            aria-label={copy.addAudioToSlide}
-                            onChange={(event) => {
-                              attachAudio(slide.id, event.target.value);
-                              event.target.value = '';
-                            }}
-                            className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-2 py-1 text-xs text-[var(--wn-10)] outline-none"
-                          >
-                            <option value="">{copy.addAudioToSlide}</option>
-                            {audioLibrary
-                              .filter((entry) => !slide.audio.some((track) => track.id === entry.id))
-                              .map((entry) => (
-                                <option key={entry.id} value={entry.id}>
-                                  {entry.name}
-                                </option>
-                              ))}
-                          </select>
-                        )}
-                      </div>
+                            <Icon name="close" size={11} />
+                          </button>
+                        </span>
+                      ))}
+                      {audioLibrary.length > 0 && (
+                        <select
+                          value=""
+                          aria-label={copy.addAudioToSlide}
+                          onChange={(event) => {
+                            attachAudio(slide.id, event.target.value);
+                            event.target.value = '';
+                          }}
+                          className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-2 py-1 text-xs text-[var(--wn-10)] outline-none"
+                        >
+                          <option value="">{copy.addAudioToSlide}</option>
+                          {audioLibrary
+                            .filter((entry) => !slide.audio.some((track) => track.id === entry.id))
+                            .map((entry) => (
+                              <option key={entry.id} value={entry.id}>
+                                {entry.name}
+                              </option>
+                            ))}
+                        </select>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -965,9 +1404,13 @@ const firstLine = (text: string): string => {
 
 const textToBullets = (text: string): string[] => {
   if (!text) return [];
-  return text
-    .split(/\s{2,}|\n/)
+  const lines = text
+    .split('\n')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 2);
+  const parts = lines.length > 1 ? lines : text.split(/[.!?]\s+/);
+  return parts
     .map((part) => part.trim())
     .filter((part) => part.length > 2)
-    .slice(0, 8);
+    .slice(0, 10);
 };

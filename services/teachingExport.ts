@@ -1,9 +1,10 @@
 /**
  * Exports a lesson as one self-contained HTML file.
  *
- * Images and audio are inlined as data URLs, so the file opens on a classroom
- * laptop with no app, server or network connection. Arrow keys page through the
- * deck; N shows the teacher notes; F enters fullscreen.
+ * Audio is inlined as data URLs, so the file opens on a classroom laptop with no
+ * app, server or network connection. Slides are rebuilt from the lesson's
+ * structured blocks — never from page scans. Arrow keys page through the deck;
+ * N shows the teacher notes, A reveals the exercise answers; F enters fullscreen.
  */
 
 import type { TeachingLesson } from './teachingMaterials';
@@ -37,10 +38,10 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
     lesson.slides.map(async (slide) => ({
       kicker: slide.kicker ?? '',
       title: slide.title,
-      bullets: slide.bullets,
+      lead: slide.lead ?? '',
+      blocks: slide.blocks,
       notes: slide.notes ?? '',
       pageLabel: slide.pageLabel ?? '',
-      image: slide.image ? await toDataUrl(slide.image) : '',
       audio: await Promise.all(
         slide.audio.map(async (track) => ({ label: track.label, src: await toDataUrl(track.src) })),
       ),
@@ -76,22 +77,71 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
   .tools { display: flex; gap: 8px; flex-wrap: wrap; }
   button { border: 1px solid #334155; background: #111c30; color: #e2e8f0; border-radius: 8px; padding: 7px 12px; font: inherit; font-size: 12px; cursor: pointer; }
   button:hover { background: #1a2a44; }
-  main { flex: 1; min-height: 0; padding: 22px; }
-  .slide { height: 100%; display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: 26px; }
-  .slide.no-image { grid-template-columns: minmax(0, 1fr); }
-  .slide.no-image .copy { max-width: 980px; margin: 0 auto; align-self: center; width: 100%; }
-  .page { display: flex; align-items: center; justify-content: center; min-height: 0; background: #0f172a; border: 1px solid #1e293b; border-radius: 14px; overflow: hidden; cursor: zoom-in; }
-  .page img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-  .copy { min-height: 0; overflow-y: auto; padding: 8px 4px; }
-  .kicker { font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #34d399; }
-  h1 { font-size: clamp(22px, 2.4vw, 38px); line-height: 1.13; margin: 10px 0 18px; }
-  ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
-  li { position: relative; padding-left: 20px; font-size: clamp(13px, 1.15vw, 18px); line-height: 1.55; color: #dbe4f0; }
-  li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: #34d399; }
-  .audio { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+  main { flex: 1; min-height: 0; overflow-y: auto; padding: 28px clamp(20px, 4vw, 56px) 40px; background: radial-gradient(ellipse at top, rgba(52, 211, 153, .1), transparent 55%); }
+  .slide { max-width: 1040px; margin: 0 auto; }
+  .kicker { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: #34d399; }
+  h1 { font-size: clamp(24px, 3vw, 40px); line-height: 1.12; margin: 8px 0 0; }
+  .lead { margin: 12px 0 0; max-width: 780px; font-size: clamp(13px, 1.15vw, 17px); line-height: 1.6; color: #94a3b8; }
+  .blocks { margin-top: 26px; display: flex; flex-direction: column; gap: 18px; }
+  .blist { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .blist li { position: relative; padding-left: 20px; font-size: clamp(13px, 1.1vw, 17px); line-height: 1.55; color: #dbe4f0; }
+  .blist li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: #34d399; }
+  .cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+  .cards-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .card { border: 1px solid #1e293b; background: #0f1c2e; border-radius: 12px; padding: 14px 16px; }
+  .card strong { display: block; font-size: 15px; line-height: 1.35; }
+  .card span { display: block; margin-top: 4px; font-size: 13px; line-height: 1.55; color: #94a3b8; }
+  .tbl-wrap { overflow-x: auto; border: 1px solid #1e293b; border-radius: 12px; }
+  .tbl { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+  .tbl th { background: #132238; color: #cbd5e1; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; padding: 10px 12px; white-space: nowrap; }
+  .tbl td { padding: 10px 12px; border-top: 1px solid #1e293b; color: #c7d3e3; vertical-align: top; line-height: 1.5; }
+  .tbl td:first-child { color: #f1f5f9; font-weight: 600; }
+  .tbl tbody tr:nth-child(even) td { background: #0e1a2c; }
+  .caption { margin: 8px 0 0; font-size: 12px; color: #64748b; }
+  .split { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .panel { border: 1px solid #1e293b; background: #0f1c2e; border-radius: 12px; padding: 14px 16px; }
+  .panel h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #34d399; }
+  .panel .blist li { font-size: 14px; }
+  .panel .blist li::before { width: 5px; height: 5px; background: #64748b; }
+  .callout { border-left: 4px solid #34d399; background: #0f1c2e; border-radius: 0 12px 12px 0; padding: 12px 16px; }
+  .callout strong { display: block; margin-bottom: 4px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #34d399; }
+  .callout p { margin: 0; font-size: 14px; line-height: 1.6; color: #c7d3e3; }
+  .callout.example { border-color: #38bdf8; }
+  .callout.example strong { color: #38bdf8; }
+  .callout.remember { border-color: #fbbf24; }
+  .callout.remember strong { color: #fbbf24; }
+  .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+  .steps li { position: relative; padding-left: 44px; }
+  .steps li::before { counter-increment: step; content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid #1f6b45; background: #0f2c1f; color: #34d399; font-size: 11px; font-weight: 700; }
+  .steps strong { display: block; font-size: 15px; line-height: 1.4; }
+  .steps span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.55; color: #94a3b8; }
+  .ex-title { margin: 0 0 4px; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #34d399; }
+  .ex-instr { margin: 0; font-size: 14px; line-height: 1.6; color: #c7d3e3; }
+  .ex-note { margin: 4px 0 0; font-size: 12px; line-height: 1.55; color: #7c8ba1; }
+  .ex-list { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .ex-item { display: block; width: 100%; text-align: left; border: 1px solid #1e293b; background: #0f1c2e; border-radius: 12px; padding: 10px 12px; }
+  .ex-item:hover { background: #12233a; }
+  .ex-item.open { border-color: #1f6b45; background: rgba(52, 211, 153, .07); }
+  .ex-head { display: flex; gap: 10px; align-items: flex-start; }
+  .ex-num { flex: none; min-width: 24px; padding: 1px 6px; margin-top: 1px; border-radius: 999px; border: 1px solid #334155; background: #16233a; font-size: 11px; font-weight: 700; text-align: center; color: #cbd5e1; }
+  .ex-prompt { font-size: 14px; line-height: 1.55; color: #dbe4f0; }
+  .ex-ans { display: none; margin: 8px 0 0 34px; }
+  .ex-item.open .ex-ans { display: block; }
+  .ex-badge { display: inline-block; border-radius: 6px; background: rgba(52, 211, 153, .16); color: #6ee7b7; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; }
+  .ex-why { display: block; margin-top: 6px; font-size: 12px; line-height: 1.55; color: #8b9bb0; }
+  .tr { border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; }
+  .tr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; border-bottom: 1px solid #1e293b; }
+  .tr-head p { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #34d399; }
+  .tr-src { font-size: 11px; color: #64748b; }
+  .tr-body { max-height: 48vh; overflow-y: auto; padding: 10px 14px; display: grid; gap: 5px; }
+  .tr-h { margin: 6px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #7c8ba1; }
+  .tr-line { margin: 0; font-size: 13px; line-height: 1.6; color: #c7d3e3; }
+  .tr-line strong { margin-right: 8px; color: #6ee7b7; }
+  .audio { display: flex; flex-direction: column; gap: 8px; margin-top: 22px; }
   .audio p { margin: 0; font-size: 11px; font-weight: 700; color: #94a3b8; letter-spacing: .06em; text-transform: uppercase; }
+  .track-label { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: #c7d3e3; }
   audio { width: 100%; height: 34px; }
-  .page-label { margin-top: 16px; font-size: 11px; color: #64748b; }
+  .page-label { margin-top: 20px; font-size: 11px; color: #64748b; text-align: center; }
   .notes { display: none; margin-top: 18px; border-left: 3px solid #34d399; background: #0f1c2e; padding: 12px 14px; font-size: 13px; line-height: 1.6; color: #b6c4d6; border-radius: 0 8px 8px 0; }
   .notes.open { display: block; }
   footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 24px; border-top: 1px solid #1e293b; }
@@ -99,13 +149,7 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
   .dot { width: 8px; height: 8px; border-radius: 50%; background: #334155; }
   .dot.on { background: #34d399; }
   .count { font-size: 12px; color: #94a3b8; }
-  .zoom { position: fixed; inset: 0; background: rgba(2, 6, 23, .94); display: none; align-items: center; justify-content: center; padding: 24px; z-index: 50; cursor: zoom-out; }
-  .zoom.open { display: flex; }
-  .zoom img { max-width: 100%; max-height: 100%; object-fit: contain; }
-  @media (max-width: 900px) {
-    .slide { grid-template-columns: 1fr; grid-template-rows: minmax(0, .85fr) minmax(0, 1.15fr); }
-    .page { min-height: 220px; }
-  }
+  @media (max-width: 640px) { .cards-four { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
@@ -116,11 +160,12 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
       <span id="lessonMeta"></span>
     </div>
     <div class="tools">
+      <button type="button" id="answersBtn" title="Show all answers (A)">Answers</button>
       <button type="button" id="notesBtn" title="Show teacher notes (N)">Notes</button>
       <button type="button" id="fullBtn" title="Fullscreen (F)">Fullscreen</button>
     </div>
   </header>
-  <main><div id="slide"></div></main>
+  <main id="stage"><div id="slide"></div></main>
   <footer>
     <button type="button" id="prev">← Back</button>
     <div class="dots" id="dots"></div>
@@ -128,19 +173,18 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
     <button type="button" id="next">Next →</button>
   </footer>
 </div>
-<div class="zoom" id="zoom"><img id="zoomImg" alt="" /></div>
 <script>
 const data = ${json};
 let index = 0;
 let notesOpen = false;
+let answersOpen = false;
 
 const titleEl = document.getElementById('lessonTitle');
 const metaEl = document.getElementById('lessonMeta');
 const slideEl = document.getElementById('slide');
+const stageEl = document.getElementById('stage');
 const dotsEl = document.getElementById('dots');
 const countEl = document.getElementById('count');
-const zoomEl = document.getElementById('zoom');
-const zoomImg = document.getElementById('zoomImg');
 
 titleEl.textContent = data.title;
 metaEl.textContent = [data.subtitle, data.source, 'Pages ' + data.pages, data.level].filter(Boolean).join(' · ');
@@ -152,38 +196,151 @@ function el(tag, className, text) {
   return node;
 }
 
-function render() {
-  const slide = data.slides[index];
-  const hasImage = Boolean(slide.image);
-  slideEl.innerHTML = '';
-  const layout = el('div', 'slide' + (hasImage ? '' : ' no-image'));
+function bulletList(items, className) {
+  const list = el('ul', className || 'blist');
+  items.forEach(function (item) { list.appendChild(el('li', '', item)); });
+  return list;
+}
 
-  if (hasImage) {
-    const page = el('div', 'page');
-    const img = el('img');
-    img.src = slide.image;
-    img.alt = slide.pageLabel || 'Page ' + (index + 1);
-    page.appendChild(img);
-    page.addEventListener('click', function () {
-      zoomImg.src = slide.image;
-      zoomEl.classList.add('open');
+function blockNode(block) {
+  if (block.kind === 'bullets') return bulletList(block.items);
+
+  if (block.kind === 'cards') {
+    const grid = el('div', 'cards' + (block.items.length === 4 ? ' cards-four' : ''));
+    block.items.forEach(function (item) {
+      const card = el('div', 'card');
+      card.appendChild(el('strong', '', item.title));
+      if (item.body) card.appendChild(el('span', '', item.body));
+      grid.appendChild(card);
     });
-    layout.appendChild(page);
+    return grid;
   }
 
-  const copy = el('div', 'copy');
-  if (slide.kicker) copy.appendChild(el('p', 'kicker', slide.kicker));
-  copy.appendChild(el('h1', '', slide.title));
-  const list = el('ul');
-  slide.bullets.forEach(function (bullet) { list.appendChild(el('li', '', bullet)); });
-  copy.appendChild(list);
+  if (block.kind === 'table') {
+    const box = el('div');
+    const wrap = el('div', 'tbl-wrap');
+    const table = el('table', 'tbl');
+    const head = el('thead');
+    const headRow = el('tr');
+    block.headers.forEach(function (header) {
+      const th = el('th');
+      th.scope = 'col';
+      th.textContent = header;
+      headRow.appendChild(th);
+    });
+    head.appendChild(headRow);
+    table.appendChild(head);
+    const body = el('tbody');
+    block.rows.forEach(function (row) {
+      const tr = el('tr');
+      row.forEach(function (cell) {
+        tr.appendChild(el('td', '', cell));
+      });
+      body.appendChild(tr);
+    });
+    table.appendChild(body);
+    wrap.appendChild(table);
+    box.appendChild(wrap);
+    if (block.caption) box.appendChild(el('p', 'caption', block.caption));
+    return box;
+  }
+
+  if (block.kind === 'split') {
+    const grid = el('div', 'split');
+    [block.left, block.right].forEach(function (panel) {
+      const box = el('div', 'panel');
+      box.appendChild(el('h3', '', panel.title));
+      box.appendChild(bulletList(panel.items));
+      grid.appendChild(box);
+    });
+    return grid;
+  }
+
+  if (block.kind === 'callout') {
+    const box = el('div', 'callout ' + block.tone);
+    if (block.title) box.appendChild(el('strong', '', block.title));
+    box.appendChild(el('p', '', block.body));
+    return box;
+  }
+
+  if (block.kind === 'exercise') {
+    const box = el('div', 'ex');
+    if (block.title) box.appendChild(el('p', 'ex-title', block.title));
+    if (block.instructions) box.appendChild(el('p', 'ex-instr', block.instructions));
+    if (block.note) box.appendChild(el('p', 'ex-note', block.note));
+    const list = el('ol', 'ex-list');
+    block.questions.forEach(function (question) {
+      const li = el('li');
+      const button = el('button', 'ex-item' + (answersOpen ? ' open' : ''));
+      button.type = 'button';
+      const head = el('span', 'ex-head');
+      head.appendChild(el('span', 'ex-num', question.id));
+      head.appendChild(el('span', 'ex-prompt', question.prompt));
+      button.appendChild(head);
+      const answer = el('span', 'ex-ans');
+      answer.appendChild(el('span', 'ex-badge', 'Answer: ' + question.answer));
+      if (question.explanation) answer.appendChild(el('span', 'ex-why', question.explanation));
+      button.appendChild(answer);
+      button.addEventListener('click', function () { button.classList.toggle('open'); });
+      li.appendChild(button);
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    return box;
+  }
+
+  if (block.kind === 'transcript') {
+    const box = el('div', 'tr');
+    const head = el('div', 'tr-head');
+    head.appendChild(el('p', '', block.title || 'Recording script'));
+    if (block.source) head.appendChild(el('span', 'tr-src', block.source));
+    box.appendChild(head);
+    const body = el('div', 'tr-body');
+    block.lines.forEach(function (line) {
+      if (line.heading) {
+        body.appendChild(el('p', 'tr-h', line.heading));
+        return;
+      }
+      const p = el('p', 'tr-line');
+      if (line.speaker) p.appendChild(el('strong', '', line.speaker));
+      p.appendChild(document.createTextNode(line.text));
+      body.appendChild(p);
+    });
+    box.appendChild(body);
+    return box;
+  }
+
+  const list = el('ol', 'steps');
+  block.items.forEach(function (item) {
+    const li = el('li');
+    li.appendChild(el('strong', '', item.title));
+    if (item.body) li.appendChild(el('span', '', item.body));
+    list.appendChild(li);
+  });
+  return list;
+}
+
+function render() {
+  const slide = data.slides[index];
+  slideEl.innerHTML = '';
+  const wrap = el('div', 'slide');
+
+  if (slide.kicker) wrap.appendChild(el('p', 'kicker', slide.kicker));
+  wrap.appendChild(el('h1', '', slide.title));
+  if (slide.lead) wrap.appendChild(el('p', 'lead', slide.lead));
+
+  if (slide.blocks && slide.blocks.length) {
+    const blocks = el('div', 'blocks');
+    slide.blocks.forEach(function (block) { blocks.appendChild(blockNode(block)); });
+    wrap.appendChild(blocks);
+  }
 
   if (slide.audio && slide.audio.length) {
     const box = el('div', 'audio');
     box.appendChild(el('p', '', 'Audio'));
     slide.audio.forEach(function (track) {
-      const wrap = el('div');
-      wrap.appendChild(el('div', 'page-label', track.label));
+      const row = el('div');
+      row.appendChild(el('div', 'track-label', track.label));
       const audio = el('audio');
       audio.controls = true;
       audio.preload = 'none';
@@ -193,28 +350,28 @@ function render() {
           if (other !== audio) other.pause();
         });
       });
-      wrap.appendChild(audio);
-      box.appendChild(wrap);
+      row.appendChild(audio);
+      box.appendChild(row);
     });
-    copy.appendChild(box);
+    wrap.appendChild(box);
   }
 
-  if (slide.pageLabel) copy.appendChild(el('p', 'page-label', slide.pageLabel));
+  if (slide.pageLabel) wrap.appendChild(el('p', 'page-label', slide.pageLabel));
 
   if (slide.notes) {
-    const notes = el('div', 'notes' + (notesOpen ? ' open' : ''), slide.notes);
-    copy.appendChild(notes);
+    wrap.appendChild(el('div', 'notes' + (notesOpen ? ' open' : ''), slide.notes));
   }
 
-  layout.appendChild(copy);
-  slideEl.appendChild(layout);
+  slideEl.appendChild(wrap);
 
   dotsEl.innerHTML = '';
   data.slides.forEach(function (_, i) {
     dotsEl.appendChild(el('span', 'dot' + (i === index ? ' on' : '')));
   });
   countEl.textContent = 'Slide ' + (index + 1) + ' / ' + data.slides.length;
-  copy.scrollTop = 0;
+  const hasExercise = (slide.blocks || []).some(function (block) { return block.kind === 'exercise'; });
+  document.getElementById('answersBtn').style.display = hasExercise ? '' : 'none';
+  stageEl.scrollTop = 0;
 }
 
 function go(step) {
@@ -228,17 +385,20 @@ document.getElementById('notesBtn').addEventListener('click', function () {
   notesOpen = !notesOpen;
   render();
 });
+document.getElementById('answersBtn').addEventListener('click', function () {
+  answersOpen = !answersOpen;
+  render();
+});
 document.getElementById('fullBtn').addEventListener('click', function () {
   if (document.fullscreenElement) document.exitFullscreen();
   else document.documentElement.requestFullscreen().catch(function () {});
 });
-zoomEl.addEventListener('click', function () { zoomEl.classList.remove('open'); });
 document.addEventListener('keydown', function (event) {
   if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') { event.preventDefault(); go(1); }
   else if (event.key === 'ArrowLeft' || event.key === 'PageUp') { event.preventDefault(); go(-1); }
   else if (event.key === 'n' || event.key === 'N') { notesOpen = !notesOpen; render(); }
+  else if (event.key === 'a' || event.key === 'A') { answersOpen = !answersOpen; render(); }
   else if (event.key === 'f' || event.key === 'F') { document.getElementById('fullBtn').click(); }
-  else if (event.key === 'Escape') { zoomEl.classList.remove('open'); }
 });
 
 render();

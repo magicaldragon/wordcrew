@@ -160,8 +160,10 @@ export const dashboard = {
     pagesInFile: (count: number) => `${count} pages in this file`,
     generate: 'Generate slides',
     generating: 'Reading the PDF…',
-    renderProgress: (done: number, total: number) => `Rendering ${done}/${total}…`,
+    renderProgress: (done: number, total: number) => `Reading page ${done}/${total}…`,
     readError: 'Could not read that PDF. Try another file.',
+    noTextFound:
+      'This PDF has no text layer (scanned pages). The slides were created empty — type the outline for each one.',
 
     audioLibrary: 'Audio tracks',
     addAudioFiles: 'Add audio files',
@@ -185,13 +187,26 @@ export const dashboard = {
     storageError: 'Could not save the lesson on this device.',
     incomplete: 'Add a title and at least one slide first.',
 
-    presentHint: '← → slides · N notes · F fullscreen · Esc close',
+    presentHint: '← → slides · A answers · N notes · F fullscreen · Esc close',
     notes: 'Notes',
     fullscreen: 'Fullscreen',
     exit: 'Exit',
     slideOf: (current: number, total: number) => `Slide ${current} of ${total}`,
-    enlarge: 'Click the page to enlarge',
     close: 'Close',
+
+    bookLibrary: 'Coursebook library',
+    readyOf: (ready: number, total: number) => `${ready} of ${total} lessons ready`,
+    pagesRange: (pages: string) => `Pages ${pages}`,
+    pageLabel: (pages: string) => `Page ${pages}`,
+    notDigitised: 'Not digitised yet.',
+    planned: 'Planned',
+    loading: 'Opening…',
+    loadFailed: 'Could not open that lesson.',
+    yourLessons: 'Your lessons',
+    answer: 'Answer',
+    answers: 'Answers',
+    tapToReveal: 'Tap to check',
+    transcript: 'Recording script',
   },
 
   progress: {

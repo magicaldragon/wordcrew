@@ -161,8 +161,10 @@ export const dashboard: Dictionary['dashboard'] = {
     pagesInFile: (count: number) => `File có ${count} trang`,
     generate: 'Tạo trang chiếu',
     generating: 'Đang đọc PDF…',
-    renderProgress: (done: number, total: number) => `Đang dựng ${done}/${total}…`,
+    renderProgress: (done: number, total: number) => `Đang đọc trang ${done}/${total}…`,
     readError: 'Không đọc được file PDF này. Hãy thử file khác.',
+    noTextFound:
+      'PDF này không có lớp văn bản (trang scan). Các trang chiếu đã được tạo trống — bạn hãy nhập nội dung cho từng trang.',
 
     audioLibrary: 'Kho audio',
     addAudioFiles: 'Thêm file audio',
@@ -186,13 +188,26 @@ export const dashboard: Dictionary['dashboard'] = {
     storageError: 'Không lưu được bài giảng trên thiết bị này.',
     incomplete: 'Cần có tiêu đề và ít nhất một trang chiếu.',
 
-    presentHint: '← → chuyển trang · N ghi chú · F toàn màn hình · Esc đóng',
+    presentHint: '← → chuyển trang · A đáp án · N ghi chú · F toàn màn hình · Esc đóng',
     notes: 'Ghi chú',
     fullscreen: 'Toàn màn hình',
     exit: 'Thoát',
     slideOf: (current: number, total: number) => `Trang ${current} / ${total}`,
-    enlarge: 'Bấm vào trang để phóng to',
     close: 'Đóng',
+
+    bookLibrary: 'Thư viện giáo trình',
+    readyOf: (ready: number, total: number) => `${ready}/${total} bài đã số hoá`,
+    pagesRange: (pages: string) => `Trang ${pages}`,
+    pageLabel: (pages: string) => `Trang ${pages}`,
+    notDigitised: 'Chưa số hoá.',
+    planned: 'Dự kiến',
+    loading: 'Đang mở…',
+    loadFailed: 'Không mở được bài này.',
+    yourLessons: 'Bài bạn tự tạo',
+    answer: 'Đáp án',
+    answers: 'Đáp án',
+    tapToReveal: 'Chạm để xem đáp án',
+    transcript: 'Băng ghi âm',
   },
 
   progress: {
