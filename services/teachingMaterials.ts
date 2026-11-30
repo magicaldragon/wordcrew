@@ -32,6 +32,31 @@ export interface ExerciseQuestion {
   explanation?: string;
 }
 
+/** Bloom-style ladder used to grade every drill item. */
+export type DrillLevel = 'remember' | 'understand' | 'apply' | 'analyze';
+
+export const DRILL_LEVELS: DrillLevel[] = ['remember', 'understand', 'apply', 'analyze'];
+
+/** One turn of the ladder is served per attempt — never the whole bank. */
+export const DRILL_MAX_QUESTIONS = 10;
+
+/**
+ * An item in a randomised practice bank. `options` makes it multiple choice;
+ * without options the student types the answer and `accept` lists the spellings
+ * that count as correct.
+ */
+export interface DrillQuestion {
+  id: string;
+  level: DrillLevel;
+  prompt: string;
+  options?: string[];
+  /** The exact option for a choice item, or the model answer for a written one. */
+  answer: string;
+  /** Additional accepted answers, e.g. contractions or a second word order. */
+  accept?: string[];
+  explanation?: string;
+}
+
 export interface TranscriptLine {
   /** Starts a new block of the script, e.g. "Conversation 1" or "Item 3". */
   heading?: string;
@@ -71,6 +96,18 @@ export type LessonBlock =
        */
       audioTrackIds?: string[];
       questions: ExerciseQuestion[];
+    }
+  | {
+      /**
+       * Randomised practice: a stratified subset of `questions` is served on
+       * every attempt, so the same exercise never repeats itself.
+       */
+      kind: 'drill';
+      title?: string;
+      instructions?: string;
+      /** Questions per attempt; defaults to 10 and is always capped at 10. */
+      size?: number;
+      questions: DrillQuestion[];
     }
   | {
       kind: 'transcript';
@@ -143,6 +180,8 @@ export interface TeachingBook {
   title: string;
   subtitle: string;
   level: string;
+  /** Accent of the library header; emerald when omitted. */
+  tone?: 'emerald' | 'indigo';
   skills: BookSkill[];
 }
 
@@ -189,6 +228,90 @@ export const withSlideBullets = (slide: LessonSlide, items: string[]): LessonSli
       : [...slide.blocks, { kind: 'bullets', items }],
   };
 };
+
+// ── Randomised drills ────────────────────────────────────────────────────────
+
+const shuffle = <T>(items: T[]): T[] => {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
+  }
+  return copy;
+};
+
+/** Basics lead, but every level of the ladder is represented in one attempt. */
+const LEVEL_WEIGHTS: Record<DrillLevel, number> = {
+  remember: 3,
+  understand: 3,
+  apply: 2,
+  analyze: 2,
+};
+
+export const drillSetSize = (questions: DrillQuestion[], size?: number): number =>
+  Math.min(Math.max(1, size ?? DRILL_MAX_QUESTIONS), DRILL_MAX_QUESTIONS, questions.length);
+
+/**
+ * Picks one attempt out of the bank: quota per Bloom level, then a shuffle, so
+ * two students (or two attempts) see a different paper of the same exercise.
+ */
+export const pickDrillQuestions = (
+  bank: DrillQuestion[],
+  size?: number,
+): DrillQuestion[] => {
+  const limit = drillSetSize(bank, size);
+  if (limit === 0) return [];
+
+  const pools = DRILL_LEVELS.map((level) => ({
+    level,
+    items: shuffle(bank.filter((question) => question.level === level)),
+  })).filter((pool) => pool.items.length > 0);
+
+  if (pools.length === 1) return pools[0].items.slice(0, limit);
+
+  const totalWeight = pools.reduce((sum, pool) => sum + LEVEL_WEIGHTS[pool.level], 0);
+  const quotas = pools.map((pool) => ({
+    pool,
+    exact: (limit * LEVEL_WEIGHTS[pool.level]) / totalWeight,
+  }));
+  const counts = quotas.map(({ pool, exact }) =>
+    Math.min(pool.items.length, Math.floor(exact)),
+  );
+
+  let assigned = counts.reduce((sum, count) => sum + count, 0);
+  const order = quotas
+    .map(({ exact }, index) => ({ index, fraction: exact - Math.floor(exact) }))
+    .sort((a, b) => b.fraction - a.fraction);
+
+  while (assigned < limit) {
+    let progressed = false;
+    for (const { index } of order) {
+      if (assigned >= limit) break;
+      if (counts[index] < pools[index].items.length) {
+        counts[index] += 1;
+        assigned += 1;
+        progressed = true;
+      }
+    }
+    if (!progressed) break;
+  }
+
+  return shuffle(pools.flatMap((pool, index) => pool.items.slice(0, counts[index])));
+};
+
+const normalizeDrillText = (value: string): string =>
+  value
+    .toLowerCase()
+    .replace(/[’‘]/g, "'")
+    .replace(/[.,!?;:]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** Typed answers accept the model answer plus any listed spelling. */
+export const isDrillAnswerCorrect = (question: DrillQuestion, value: string): boolean =>
+  [question.answer, ...(question.accept ?? [])]
+    .map(normalizeDrillText)
+    .includes(normalizeDrillText(value));
 
 // ── Device storage for lessons built inside the portal ───────────────────────
 

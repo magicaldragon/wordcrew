@@ -127,7 +127,7 @@ export const dashboard: Dictionary['dashboard'] = {
     libraryHint:
       'Tạo bài giảng từ file PDF và audio nghe của giáo trình, rồi trình chiếu ngay trong cổng — không cần phần mềm khác.',
     emptyHint:
-      'Bài giảng bạn tạo được lưu trên thiết bị này. Bài Cambridge Guide to IELTS có sẵn trong ứng dụng.',
+      'Bài giảng bạn tạo được lưu trên thiết bị này. Hai giáo trình Cambridge Guide to IELTS và Grammar Grade 9 có sẵn trong ứng dụng.',
     create: 'Tạo bài giảng',
     createTitle: 'Tạo bài giảng mới',
     createBody:
@@ -213,6 +213,26 @@ export const dashboard: Dictionary['dashboard'] = {
     scriptHint: 'Bấm vào câu bất kỳ để tua audio tới đó · Space phát/tạm dừng · Esc đóng',
     goal: 'Mục tiêu hôm nay',
     audioLabel: 'Âm thanh',
+
+    drillMeta: (served: number, bank: number) => `${served} câu mỗi lượt · ngân hàng ${bank} câu`,
+    drillProgress: (answered: number, total: number) => `Đã trả lời ${answered}/${total}`,
+    drillNew: 'Bộ câu mới',
+    drillCheck: 'Chấm điểm',
+    drillRetry: 'Làm lại bộ này',
+    drillScore: (correct: number, total: number) => `${correct}/${total} câu đúng`,
+    drillGreat: 'Xuất sắc — bạn đã làm chủ chuyên đề này.',
+    drillOkay: 'Khá tốt — xem lại các câu sai rồi thử bộ mới.',
+    drillLow: 'Hãy đọc lại lý thuyết rồi quay lại với một bộ mới.',
+    drillAnswer: 'Đáp án đúng',
+    drillPlaceholder: 'Nhập câu trả lời…',
+    drillUnanswered: (count: number) => `Còn ${count} câu chưa trả lời.`,
+    drillRandomHint: 'Mỗi lượt làm là một bộ câu được xáo lại.',
+    drillLevels: {
+      remember: 'Nhận biết',
+      understand: 'Thông hiểu',
+      apply: 'Vận dụng',
+      analyze: 'Vận dụng cao',
+    },
   },
 
   progress: {

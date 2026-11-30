@@ -1,0 +1,465 @@
+import type { TeachingLesson } from '../../../../../services/teachingMaterials';
+
+/**
+ * Bài 3 — Thì tương lai và câu điều kiện.
+ *
+ * Hai drill block dùng chung một ngân hàng câu hỏi chia theo tháp nhận thức;
+ * mỗi lượt làm bài chỉ phục vụ 10 câu và được xáo lại hoàn toàn.
+ */
+const lesson: TeachingLesson = {
+  id: 'grammar-g9-future-conditionals',
+  title: 'Bài 3 · Future & conditionals',
+  subtitle: 'Will, be going to, câu điều kiện loại 1 & loại 2',
+  source: 'Grammar Grade 9',
+  level: 'Lớp 9 · A2–B1',
+  pages: '3',
+  duration: '30–35 phút',
+  createdAt: Date.UTC(2026, 11, 1),
+  builtIn: true,
+  slides: [
+    {
+      id: 'cover',
+      kicker: 'Bài 3 · Chuyên đề 1 · Thì & dạng động từ',
+      title: 'Nói về tương lai và điều kiện',
+      lead: 'Will, be going to và câu điều kiện loại 1, loại 2 là nội dung không thể thiếu trong phần trắc nghiệm và viết lại câu lớp 9.',
+      blocks: [
+        {
+          kind: 'cards',
+          items: [
+            { title: 'Will + V', body: 'Quyết định tức thời, lời hứa, lời đề nghị, dự đoán dựa trên suy nghĩ.' },
+            { title: 'Be going to + V', body: 'Kế hoạch đã định trước, dự đoán dựa trên bằng chứng trước mắt.' },
+            { title: 'Câu điều kiện', body: 'Loại 1 nói điều có thể xảy ra; loại 2 nói điều không có thật ở hiện tại.' },
+          ],
+        },
+        {
+          kind: 'callout',
+          tone: 'goal',
+          title: 'Mục tiêu bài học',
+          body: 'Phân biệt will và be going to theo tình huống, và chọn đúng loại câu điều kiện theo mức độ có thật của giả thiết.',
+        },
+      ],
+      notes:
+        'Khởi động: đưa hai tình huống — “trời có mây đen” và “chuông điện thoại reo” — hỏi học sinh sẽ nói câu nào với will, câu nào với be going to. Ghi câu trả lời lên bảng rồi mới vào bài.',
+      pageLabel: 'Bài 3 · Trang 1',
+      audio: [],
+    },
+    {
+      id: 'will-going-to',
+      kicker: 'Lý thuyết 1',
+      title: 'Will vs be going to',
+      lead: 'Cả hai đều nói về tương lai, nhưng một thì nghiêng về quyết định ngay lúc nói, một thì nghiêng về kế hoạch đã có từ trước.',
+      blocks: [
+        {
+          kind: 'table',
+          headers: ['', 'Will + V', 'Be going to + V'],
+          rows: [
+            ['Khẳng định', 'S + will + V · She will go', 'S + am/is/are going to + V · She is going to go'],
+            ['Phủ định', "S + won't + V · She won't go", 'S + am/is/are not going to + V · She is not going to go'],
+            ['Nghi vấn', 'Will + S + V? · Will she go?', 'Am/Is/Are + S + going to + V? · Is she going to go?'],
+            ['Dùng khi', 'Quyết định tức thời, lời hứa, đề nghị, dự đoán theo suy nghĩ', 'Kế hoạch đã định, dự đoán có bằng chứng trước mắt'],
+          ],
+        },
+        {
+          kind: 'bullets',
+          items: [
+            'Will cho quyết định ngay lúc nói: “The phone is ringing.” — “I will answer it.”',
+            'Will cho lời hứa và lời đề nghị: I will help you with the bags. / I promise I will not be late.',
+            'Be going to cho kế hoạch đã sắp xếp: We are going to visit our grandparents this weekend.',
+            'Be going to cho dự đoán có bằng chứng: Look at those dark clouds! It is going to rain.',
+            '“I think / I believe / probably” thường đi với will: I think our team will win.',
+          ],
+        },
+        {
+          kind: 'callout',
+          tone: 'remember',
+          title: 'Bẫy thường gặp',
+          body: 'Trong mệnh đề trạng ngữ chỉ thời gian (when, as soon as, until, before, after) không dùng will. Nói “I will call you when I arrive”, không nói “when I will arrive”.',
+        },
+      ],
+      notes:
+        'Cho học sinh so sánh: “I will open the window.” (quyết định ngay) và “I am going to open the window.” (đã định trước). Hỏi: dấu hiệu nào giúp phân biệt?',
+      pageLabel: 'Bài 3 · Trang 2',
+      audio: [],
+    },
+    {
+      id: 'conditionals',
+      kicker: 'Lý thuyết 2',
+      title: 'Câu điều kiện loại 1 và loại 2',
+      lead: 'Loại 1 nói về một khả năng có thật ở tương lai, loại 2 nói về một giả thiết không có thật ở hiện tại.',
+      blocks: [
+        {
+          kind: 'table',
+          headers: ['Loại', 'Mệnh đề If', 'Mệnh đề chính', 'Ý nghĩa'],
+          rows: [
+            ['Loại 1', 'If + hiện tại đơn', 'will + V', 'Có thể xảy ra ở tương lai'],
+            ['Loại 2', 'If + quá khứ đơn', 'would + V', 'Không có thật ở hiện tại'],
+          ],
+        },
+        {
+          kind: 'split',
+          left: {
+            title: 'Ví dụ loại 1',
+            items: [
+              'If it rains tomorrow, we will stay at home.',
+              'If you study hard, you will pass the exam.',
+              'Unless you hurry, you will miss the bus.',
+            ],
+          },
+          right: {
+            title: 'Ví dụ loại 2',
+            items: [
+              'If I had more money, I would buy a new bike.',
+              'If I were you, I would apologize.',
+              'If she studied harder, she would pass the exam.',
+            ],
+          },
+        },
+        {
+          kind: 'callout',
+          tone: 'example',
+          title: 'Lỗi kinh điển',
+          body: 'Trong mệnh đề If không dùng will hay would. Sai: “If I will have time…”; sai: “If I was you…”. Đúng: “If I have time…” và “If I were you…”.',
+        },
+      ],
+      notes:
+        'Nhấn mạnh “Unless = If not” và “were” dùng cho mọi chủ ngữ ở loại 2. Đây là hai điểm mất điểm nhiều nhất ở phần viết lại câu.',
+      pageLabel: 'Bài 3 · Trang 3',
+      audio: [],
+    },
+    {
+      id: 'drill-core',
+      kicker: 'Luyện tập 1',
+      title: 'Chọn tương lai và điều kiện — mức cơ bản',
+      lead: 'Mỗi lượt gồm 10 câu, rút ngẫu nhiên từ ngân hàng và luôn có đủ bốn mức nhận thức.',
+      blocks: [
+        {
+          kind: 'drill',
+          title: 'Exercise 1 · Future & conditionals',
+          instructions:
+            'Điền dạng đúng của động từ trong ngoặc hoặc chọn đáp án đúng. Làm hết rồi bấm “Chấm điểm” để xem giải thích.',
+          size: 10,
+          questions: [
+            {
+              id: 'b3-r1',
+              level: 'remember',
+              prompt: 'I think it ___ rain tomorrow.',
+              options: ['will', 'is going to', 'is raining', 'rains'],
+              answer: 'will',
+              explanation: 'Dự đoán dựa trên suy nghĩ “I think” thường đi với will.',
+            },
+            {
+              id: 'b3-r2',
+              level: 'remember',
+              prompt: 'She ___ (be) 15 next year.',
+              answer: 'will be',
+              explanation: 'Sự thật về tương lai, không phải kế hoạch → will + V.',
+            },
+            {
+              id: 'b3-r3',
+              level: 'remember',
+              prompt: 'A: “The phone is ringing.” — B: “I ___ answer it.”',
+              options: ['will', 'am going to', 'am answering', 'answer'],
+              answer: 'will',
+              explanation: 'Quyết định ngay lúc nói → will + V.',
+            },
+            {
+              id: 'b3-r4',
+              level: 'remember',
+              prompt: 'We ___ (visit) our grandparents this weekend. We have already bought the tickets.',
+              answer: 'are going to visit',
+              explanation: 'Kế hoạch đã định trước (đã mua vé) → be going to + V.',
+            },
+            {
+              id: 'b3-u1',
+              level: 'understand',
+              prompt: 'If it ___ (rain) tomorrow, we will stay at home.',
+              answer: 'rains',
+              explanation: 'Câu điều kiện loại 1: mệnh đề If dùng hiện tại đơn.',
+            },
+            {
+              id: 'b3-u2',
+              level: 'understand',
+              prompt: 'If I ___ you, I would apologize.',
+              options: ['am', 'was', 'were', 'will be'],
+              answer: 'were',
+              explanation: 'Câu điều kiện loại 2 dùng “were” cho mọi chủ ngữ.',
+            },
+            {
+              id: 'b3-u3',
+              level: 'understand',
+              prompt: 'If she ___ harder, she would pass the exam.',
+              options: ['studies', 'studied', 'will study', 'is studying'],
+              answer: 'studied',
+              explanation: 'Mệnh đề If của loại 2 dùng quá khứ đơn; mệnh đề chính dùng would + V.',
+            },
+            {
+              id: 'b3-u4',
+              level: 'understand',
+              prompt: 'I will call you as soon as I ___ at the airport.',
+              options: ['arrive', 'will arrive', 'arrived', 'am arriving'],
+              answer: 'arrive',
+              explanation: 'Sau “as soon as” không dùng will; mệnh đề thời gian dùng hiện tại đơn.',
+            },
+            {
+              id: 'b3-a1',
+              level: 'apply',
+              prompt: 'Unless you hurry, you ___ (miss) the bus.',
+              answer: 'will miss',
+              explanation: '“Unless” = “If not”; mệnh đề chính của loại 1 dùng will + V.',
+            },
+            {
+              id: 'b3-a2',
+              level: 'apply',
+              prompt: 'Look! The glass is falling. It ___ break.',
+              options: ['will', 'is going to', 'would', 'breaks'],
+              answer: 'is going to',
+              explanation: 'Dự đoán dựa trên bằng chứng trước mắt → be going to + V.',
+            },
+            {
+              id: 'b3-a3',
+              level: 'apply',
+              prompt: 'If I ___ (have) more free time, I would learn to play the guitar.',
+              answer: 'had',
+              explanation: 'Giả thiết không có thật ở hiện tại → loại 2 với quá khứ đơn “had”.',
+            },
+            {
+              id: 'b3-a4',
+              level: 'apply',
+              prompt: 'She ___ a doctor when she grows up.',
+              options: ['is', 'will be', 'would be', 'was'],
+              answer: 'will be',
+              explanation: 'Dự đoán/nói về tương lai → will + V.',
+            },
+            {
+              id: 'b3-x1',
+              level: 'analyze',
+              prompt: 'Which sentence is correct?',
+              options: [
+                'If it will rain, we will cancel the trip.',
+                'If it rains, we will cancel the trip.',
+                'If it rained, we will cancel the trip.',
+                'If it rain, we will cancel the trip.',
+              ],
+              answer: 'If it rains, we will cancel the trip.',
+              explanation: 'Loại 1: mệnh đề If dùng hiện tại đơn, không dùng will.',
+            },
+            {
+              id: 'b3-x2',
+              level: 'analyze',
+              prompt: 'If I ___ (know) the answer, I would tell you.',
+              answer: 'knew',
+              explanation: 'Loại 2 dùng quá khứ đơn “knew” trong mệnh đề If để nói điều không có thật.',
+            },
+            {
+              id: 'b3-x3',
+              level: 'analyze',
+              prompt: 'Choose the sentence that shows an unreal present situation.',
+              options: [
+                'If I have money, I will buy it.',
+                'If I had money, I would buy it.',
+                'If I had money, I will buy it.',
+                'If I have money, I would buy it.',
+              ],
+              answer: 'If I had money, I would buy it.',
+              explanation: 'Quá khứ đơn + would + V là cấu trúc loại 2 diễn tả điều không có thật ở hiện tại.',
+            },
+            {
+              id: 'b3-x4',
+              level: 'analyze',
+              prompt: 'Unless she ___ (study) harder, she will not pass the test.',
+              answer: 'studies',
+              explanation: '“Unless” = “If not”, mệnh đề theo sau dùng hiện tại đơn như loại 1.',
+            },
+          ],
+        },
+      ],
+      notes:
+        'Cho học sinh làm cá nhân 4 phút rồi so sánh cặp. Khi chữa, yêu cầu các em chỉ rõ mệnh đề If và mệnh đề chính trước khi chọn thì.',
+      pageLabel: 'Bài 3 · Trang 4',
+      audio: [],
+    },
+    {
+      id: 'drill-challenge',
+      kicker: 'Luyện tập 2',
+      title: 'Vận dụng trong ngữ cảnh — mức nâng cao',
+      lead: 'Cùng nói về tương lai, nhưng sắc thái kế hoạch, dự đoán và giả thiết quyết định cách chọn dạng đúng.',
+      blocks: [
+        {
+          kind: 'drill',
+          title: 'Exercise 2 · Future & conditionals in context',
+          instructions:
+            'Chọn hoặc viết dạng đúng. Chú ý các cặp dễ nhầm: will / be going to, loại 1 / loại 2, unless / if not.',
+          size: 10,
+          questions: [
+            {
+              id: 'b3b-r1',
+              level: 'remember',
+              prompt: 'Don’t worry. I ___ help you with the bags.',
+              options: ['will', 'am going to', 'would', 'am helping'],
+              answer: 'will',
+              explanation: 'Lời đề nghị giúp đỡ ngay lúc nói → will + V.',
+            },
+            {
+              id: 'b3b-r2',
+              level: 'remember',
+              prompt: 'They ___ (travel) to Japan next month. They have booked the flight.',
+              answer: 'are going to travel',
+              explanation: 'Kế hoạch đã sắp xếp (đã đặt vé) → be going to + V.',
+            },
+            {
+              id: 'b3b-r3',
+              level: 'remember',
+              prompt: 'If you study hard, you ___ pass the exam.',
+              options: ['will', 'would', 'will not', 'are'],
+              answer: 'will',
+              explanation: 'Câu điều kiện loại 1: mệnh đề chính dùng will + V.',
+            },
+            {
+              id: 'b3b-r4',
+              level: 'remember',
+              prompt: 'I think our team ___ (win) the match.',
+              answer: 'will win',
+              explanation: 'Dự đoán dựa trên suy nghĩ “I think” → will + V.',
+            },
+            {
+              id: 'b3b-u1',
+              level: 'understand',
+              prompt: 'If he ___ (not / come) tonight, we will call him.',
+              answer: "doesn't come",
+              accept: ['does not come'],
+              explanation: 'Mệnh đề If của loại 1 dùng hiện tại đơn phủ định: doesn’t + V.',
+            },
+            {
+              id: 'b3b-u2',
+              level: 'understand',
+              prompt: 'We would go to the beach if the weather ___ fine.',
+              options: ['is', 'was', 'were', 'will be'],
+              answer: 'were',
+              explanation: 'Câu điều kiện loại 2 dùng “were” cho mọi chủ ngữ.',
+            },
+            {
+              id: 'b3b-u3',
+              level: 'understand',
+              prompt: 'If I had a car, I ___ drive you home.',
+              options: ['will', 'would', 'am', 'was'],
+              answer: 'would',
+              explanation: 'Mệnh đề chính của loại 2 dùng would + V.',
+            },
+            {
+              id: 'b3b-u4',
+              level: 'understand',
+              prompt: 'She will call us when she ___ (get) to Hanoi.',
+              answer: 'gets',
+              explanation: 'Sau “when” không dùng will; mệnh đề thời gian dùng hiện tại đơn.',
+            },
+            {
+              id: 'b3b-a1',
+              level: 'apply',
+              prompt: 'If you ___ (not / hurry), we will be late.',
+              answer: "don't hurry",
+              accept: ['do not hurry'],
+              explanation: 'Loại 1: mệnh đề If dùng hiện tại đơn phủ định; chủ ngữ “you” dùng don’t.',
+            },
+            {
+              id: 'b3b-a2',
+              level: 'apply',
+              prompt: 'Nam ___ his homework tonight — he has already planned it.',
+              options: ['will do', 'is going to do', 'would do', 'does'],
+              answer: 'is going to do',
+              explanation: 'Kế hoạch đã định trước → be going to + V.',
+            },
+            {
+              id: 'b3b-a3',
+              level: 'apply',
+              prompt: 'If I ___ (be) taller, I would join the basketball team.',
+              answer: 'were',
+              accept: ['was'],
+              explanation: 'Giả thiết không có thật ở hiện tại → loại 2; “were” chuẩn mực cho mọi chủ ngữ.',
+            },
+            {
+              id: 'b3b-a4',
+              level: 'apply',
+              prompt: 'I promise I ___ be late again.',
+              options: ["won't", "am not going to", "wouldn't", "don't"],
+              answer: "won't",
+              explanation: 'Lời hứa dùng will/won’t + V; “won’t” là dạng phủ định của will.',
+            },
+            {
+              id: 'b3b-x1',
+              level: 'analyze',
+              prompt: 'Which sentence is NOT correct?',
+              options: [
+                'If I were you, I would study harder.',
+                'If I am you, I would study harder.',
+                'If I had time, I would help.',
+                'She would come if you invited her.',
+              ],
+              answer: 'If I am you, I would study harder.',
+              explanation: 'Loại 2 phải dùng “were” trong mệnh đề If, không dùng “am” với would.',
+            },
+            {
+              id: 'b3b-x2',
+              level: 'analyze',
+              prompt: 'If she ___ (not / be) so shy, she would make more friends.',
+              answer: "weren't",
+              accept: ['were not'],
+              explanation: 'Loại 2 phủ định với “be”: were not (viết tắt weren’t).',
+            },
+            {
+              id: 'b3b-x3',
+              level: 'analyze',
+              prompt: 'Choose the correct conditional sentence.',
+              options: [
+                'If I will have more money, I will travel.',
+                'If I had more money, I would travel.',
+                'If I had more money, I will travel.',
+                'If I have more money, I would travel.',
+              ],
+              answer: 'If I had more money, I would travel.',
+              explanation: 'Loại 2: If + quá khứ đơn, mệnh đề chính would + V.',
+            },
+            {
+              id: 'b3b-x4',
+              level: 'analyze',
+              prompt: 'Unless we ___ (leave) now, we will miss the train.',
+              answer: 'leave',
+              explanation: '“Unless” = “If not”, mệnh đề sau “unless” dùng hiện tại đơn như loại 1.',
+            },
+          ],
+        },
+      ],
+      notes:
+        'Bài này khó hơn nên cho học sinh làm theo cặp. Câu x1 và x3 là dạng phân biệt loại 1/loại 2 then chốt — chữa kỹ trước khi chuyển bài.',
+      pageLabel: 'Bài 3 · Trang 5',
+      audio: [],
+    },
+    {
+      id: 'wrap',
+      kicker: 'Tổng kết',
+      title: 'Quy trình 3 bước khi gặp câu tương lai và điều kiện',
+      lead: 'Xác định tình huống → xác định loại câu → chọn dạng động từ. Làm đúng thứ tự này sẽ tránh được phần lớn lỗi.',
+      blocks: [
+        {
+          kind: 'steps',
+          items: [
+            { title: 'Xác định ý định của người nói', body: 'Quyết định ngay → will; kế hoạch/dự đoán có bằng chứng → be going to.' },
+            { title: 'Xác định mức độ có thật của giả thiết', body: 'Có thể xảy ra → loại 1; không có thật ở hiện tại → loại 2.' },
+            { title: 'Kiểm tra cấu trúc từng mệnh đề', body: 'Mệnh đề If không dùng will/would; loại 2 dùng “were” cho mọi chủ ngữ.' },
+          ],
+        },
+        {
+          kind: 'callout',
+          tone: 'remember',
+          title: 'Bài tập về nhà',
+          body: 'Viết 6 câu: 2 câu với will (lời hứa, dự đoán), 2 câu với be going to (kế hoạch, dự đoán có bằng chứng) và 2 câu điều kiện (1 câu loại 1, 1 câu loại 2). Gạch chân dấu hiệu quyết định thì.',
+        },
+      ],
+      notes:
+        'Exit ticket: mỗi học sinh nói một câu điều kiện loại 2 về ước muốn của mình. Tiết sau chuyển sang Bài 4 — danh động từ và động từ nguyên thể.',
+      pageLabel: 'Bài 3 · Trang 6',
+      audio: [],
+    },
+  ],
+};
+
+export default lesson;

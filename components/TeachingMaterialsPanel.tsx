@@ -5,18 +5,23 @@ import { confirmDialog, toast } from './Feedback';
 import { useT } from '../i18n/useT';
 import { downloadLessonHtml } from '../services/teachingExport';
 import { extractPdfPages, fileToDataUrl, readPdfPageCount } from '../services/lessonBuilder';
-import { CAMBRIDGE_BOOK, loadBookLesson } from '../content/cambridgeGuide';
+import { TEACHING_BOOKS, loadBookLesson } from '../content/teachingBooks';
 import {
+  DRILL_LEVELS,
   deleteStoredLesson,
+  isDrillAnswerCorrect,
   lessonAudioCount,
   lessonSlideCount,
   listStoredLessons,
   makeId,
+  pickDrillQuestions,
   placedAudioIds,
   saveStoredLesson,
   slideBullets,
   withSlideBullets,
   type BookLessonRef,
+  type DrillLevel,
+  type DrillQuestion,
   type LessonAudio,
   type LessonBlock,
   type LessonSlide,
@@ -56,11 +61,11 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
     };
   }, []);
 
-  const openLesson = async (ref: BookLessonRef) => {
+  const openLesson = async (bookSlug: string, ref: BookLessonRef) => {
     if (ref.status !== 'ready') return;
     setOpeningId(ref.id);
     try {
-      const lesson = await loadBookLesson(ref.file);
+      const lesson = await loadBookLesson(bookSlug, ref.file);
       if (lesson) setPresenting(lesson);
       else toast(copy.loadFailed, 'error');
     } catch {
@@ -70,11 +75,11 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
     }
   };
 
-  const downloadBookLesson = async (ref: BookLessonRef) => {
+  const downloadBookLesson = async (bookSlug: string, ref: BookLessonRef) => {
     if (ref.status !== 'ready') return;
     setDownloadingId(ref.id);
     try {
-      const lesson = await loadBookLesson(ref.file);
+      const lesson = await loadBookLesson(bookSlug, ref.file);
       if (!lesson) throw new Error('missing lesson');
       await downloadLessonHtml(lesson);
     } catch {
@@ -125,13 +130,16 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
         </div>
       ) : (
         <div className="space-y-6">
-          <BookLibrary
-            book={CAMBRIDGE_BOOK}
-            openingId={openingId}
-            downloadingId={downloadingId}
-            onPresent={(ref) => void openLesson(ref)}
-            onDownload={(ref) => void downloadBookLesson(ref)}
-          />
+          {TEACHING_BOOKS.map((book) => (
+            <BookLibrary
+              key={book.id}
+              book={book}
+              openingId={openingId}
+              downloadingId={downloadingId}
+              onPresent={(ref) => void openLesson(book.slug, ref)}
+              onDownload={(ref) => void downloadBookLesson(book.slug, ref)}
+            />
+          ))}
 
           {stored.length > 0 && (
             <section className="space-y-3">
@@ -170,6 +178,11 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
 };
 
 /** The whole coursebook, browsed by skill → unit → lesson. */
+const BOOK_TONES: Record<NonNullable<TeachingBook['tone']>, string> = {
+  emerald: 'bg-[linear-gradient(135deg,#0f7a3a,#082818)]',
+  indigo: 'bg-[linear-gradient(135deg,#3730a3,#151a4a)]',
+};
+
 const BookLibrary: React.FC<{
   book: TeachingBook;
   openingId: string | null;
@@ -183,7 +196,11 @@ const BookLibrary: React.FC<{
 
   return (
     <section className="wc-card overflow-hidden">
-      <header className="border-b border-[var(--wn-4)] bg-[linear-gradient(135deg,#0f7a3a,#082818)] px-5 py-4 text-white">
+      <header
+        className={`border-b border-[var(--wn-4)] px-5 py-4 text-white ${
+          BOOK_TONES[book.tone ?? 'emerald']
+        }`}
+      >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-white/70">
@@ -561,6 +578,10 @@ const BlockView: React.FC<{
     );
   }
 
+  if (block.kind === 'drill') {
+    return <DrillBlock block={block} revealAnswers={revealAnswers} />;
+  }
+
   if (block.kind === 'steps') {
     return (
       <ol className="space-y-3">
@@ -725,6 +746,239 @@ const ExerciseBlock: React.FC<{
 };
 
 type TranscriptBlock = Extract<LessonBlock, { kind: 'transcript' }>;
+
+const DRILL_LEVEL_STYLES: Record<DrillLevel, string> = {
+  remember: 'border-sky-400/50 bg-sky-400/10 text-sky-700 dark:text-sky-300',
+  understand: 'border-emerald-400/50 bg-emerald-400/10 text-emerald-700 dark:text-emerald-300',
+  apply: 'border-amber-400/50 bg-amber-400/10 text-amber-700 dark:text-amber-300',
+  analyze: 'border-rose-400/50 bg-rose-400/10 text-rose-700 dark:text-rose-300',
+};
+
+/**
+ * A randomised drill. Every attempt serves a fresh, level-balanced paper out of
+ * the bank, so a class can redo the same exercise without memorising it.
+ */
+const DrillBlock: React.FC<{
+  block: Extract<LessonBlock, { kind: 'drill' }>;
+  revealAnswers: boolean;
+}> = ({ block, revealAnswers }) => {
+  const copy = useT('dashboard').teaching;
+  const [questions, setQuestions] = useState<DrillQuestion[]>(() =>
+    pickDrillQuestions(block.questions, block.size),
+  );
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [checked, setChecked] = useState(false);
+
+  const total = questions.length;
+  const answered = questions.filter((question) => (answers[question.id] ?? '').trim() !== '').length;
+  const correct = questions.filter((question) =>
+    isDrillAnswerCorrect(question, answers[question.id] ?? ''),
+  ).length;
+  const breakdown = DRILL_LEVELS.map((level) => ({
+    level,
+    total: questions.filter((question) => question.level === level).length,
+    correct: questions.filter(
+      (question) =>
+        question.level === level && isDrillAnswerCorrect(question, answers[question.id] ?? ''),
+    ).length,
+  })).filter((row) => row.total > 0);
+  const ratio = total === 0 ? 0 : correct / total;
+  const verdict = ratio >= 0.9 ? copy.drillGreat : ratio >= 0.6 ? copy.drillOkay : copy.drillLow;
+
+  const pick = (question: DrillQuestion, value: string) => {
+    if (checked) return;
+    setAnswers((current) => ({ ...current, [question.id]: value }));
+  };
+
+  const startNewSet = () => {
+    setQuestions(pickDrillQuestions(block.questions, block.size));
+    setAnswers({});
+    setChecked(false);
+  };
+
+  const retry = () => {
+    setAnswers({});
+    setChecked(false);
+  };
+
+  return (
+    <div className="space-y-3 rounded-2xl border border-[var(--wn-4)] bg-[var(--card-bg)] p-4 md:p-5">
+      <div className="space-y-1.5">
+        {block.title && (
+          <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wa-11)]">
+            {block.title}
+          </p>
+        )}
+        {block.instructions && (
+          <p className="text-sm leading-relaxed text-[var(--wn-10)]">{block.instructions}</p>
+        )}
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <span className="rounded-full border border-[var(--wa-5)] bg-[var(--wa-2)] px-2.5 py-1 text-[0.65rem] font-bold text-[var(--wa-11)]">
+            {copy.drillMeta(total, block.questions.length)}
+          </span>
+          <span className="rounded-full border border-[var(--wn-4)] bg-[var(--field-bg)] px-2.5 py-1 text-[0.65rem] font-semibold tabular-nums text-[var(--wn-9)]">
+            {copy.drillProgress(answered, total)}
+          </span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--wn-3)]">
+          <div
+            className="h-full rounded-full bg-[var(--wa-8)] transition-[width] duration-300"
+            style={{ width: `${total === 0 ? 0 : (answered / total) * 100}%` }}
+          />
+        </div>
+      </div>
+
+      <ol className="space-y-3">
+        {questions.map((question, questionIndex) => {
+          const value = answers[question.id] ?? '';
+          const isRight = isDrillAnswerCorrect(question, value);
+          const showAnswer = checked || revealAnswers;
+          return (
+            <li
+              key={question.id}
+              className={`rounded-xl border p-3.5 transition ${
+                checked && isRight
+                  ? 'border-emerald-500/60 bg-emerald-500/[0.07]'
+                  : checked && !isRight
+                    ? 'border-rose-500/50 bg-rose-500/[0.06]'
+                    : 'border-[var(--wn-4)] bg-[var(--field-bg)]'
+              }`}
+            >
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border border-[var(--wn-4)] bg-[var(--card-bg)] px-1.5 text-[0.7rem] font-bold tabular-nums text-[var(--wn-10)]">
+                  {questionIndex + 1}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span
+                    className={`mb-1.5 inline-flex rounded-md border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider ${
+                      DRILL_LEVEL_STYLES[question.level]
+                    }`}
+                  >
+                    {copy.drillLevels[question.level]}
+                  </span>
+                  <p className="text-sm font-medium leading-relaxed text-[var(--wn-12)] md:text-[0.95rem]">
+                    {question.prompt}
+                  </p>
+
+                  {question.options ? (
+                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+                      {question.options.map((option) => {
+                        const selected = value === option;
+                        const isAnswer = option === question.answer;
+                        const tone =
+                          showAnswer && isAnswer
+                            ? 'border-emerald-500/70 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                            : showAnswer && selected
+                              ? 'border-rose-500/60 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                              : selected
+                                ? 'border-[var(--wa-6)] bg-[var(--wa-2)] text-[var(--wa-12)]'
+                                : 'border-[var(--wn-4)] bg-[var(--card-bg)] text-[var(--wn-11)] hover:bg-[var(--surface-hover)]';
+                        return (
+                          <button
+                            key={option}
+                            type="button"
+                            onClick={() => pick(question, option)}
+                            disabled={checked}
+                            aria-pressed={selected}
+                            className={`flex min-h-[44px] items-center rounded-lg border px-3 py-2 text-left text-[0.82rem] leading-snug transition disabled:cursor-default ${tone}`}
+                          >
+                            {option}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="mt-2.5">
+                      <input
+                        type="text"
+                        value={value}
+                        onChange={(event) => pick(question, event.target.value)}
+                        disabled={checked}
+                        placeholder={copy.drillPlaceholder}
+                        className={`${INPUT_CLASS} ${
+                          showAnswer && isRight
+                            ? 'border-emerald-500/70'
+                            : showAnswer && value
+                              ? 'border-rose-500/60'
+                              : ''
+                        }`}
+                      />
+                    </div>
+                  )}
+
+                  {showAnswer && (
+                    <div className="mt-2 space-y-1">
+                      {!isRight && (
+                        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                          {copy.drillAnswer}: {question.answer}
+                        </p>
+                      )}
+                      {question.explanation && (
+                        <p className="text-xs leading-relaxed text-[var(--wn-10)]">
+                          {question.explanation}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      {checked && (
+        <div
+          className="rounded-xl border border-[var(--wn-4)] bg-[var(--wn-2)] p-3.5"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-base font-black tabular-nums text-[var(--wn-12)]">
+              {copy.drillScore(correct, total)}
+            </p>
+            <p className="text-xs font-semibold text-[var(--wn-10)]">{verdict}</p>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {breakdown.map((row) => (
+              <span
+                key={row.level}
+                className={`rounded-md border px-2 py-1 text-[0.65rem] font-bold tabular-nums ${
+                  DRILL_LEVEL_STYLES[row.level]
+                }`}
+              >
+                {copy.drillLevels[row.level]} · {row.correct}/{row.total}
+              </span>
+            ))}
+          </div>
+          {answered < total && (
+            <p className="mt-2 text-xs text-[var(--wn-9)]">
+              {copy.drillUnanswered(total - answered)}
+            </p>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={startNewSet} className="wc-btn wc-btn-secondary wc-btn-sm">
+          <Icon name="shuffle" size={14} />
+          {copy.drillNew}
+        </button>
+        {checked ? (
+          <button type="button" onClick={retry} className="wc-btn wc-btn-secondary wc-btn-sm">
+            {copy.drillRetry}
+          </button>
+        ) : (
+          <button type="button" onClick={() => setChecked(true)} className="wc-btn wc-btn-primary wc-btn-sm">
+            <Icon name="check" size={14} />
+            {copy.drillCheck}
+          </button>
+        )}
+        <span className="text-[0.65rem] text-[var(--wn-9)]">{copy.drillRandomHint}</span>
+      </div>
+    </div>
+  );
+};
 
 const formatTime = (seconds: number): string => {
   if (!Number.isFinite(seconds) || seconds <= 0) return '0:00';
@@ -1081,7 +1335,7 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {slide.blocks.some((block) => block.kind === 'exercise') && (
+          {slide.blocks.some((block) => block.kind === 'exercise' || block.kind === 'drill') && (
             <button
               type="button"
               onClick={() => setAnswersOpen((open) => !open)}

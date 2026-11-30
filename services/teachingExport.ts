@@ -138,6 +138,22 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
   .ex-item.open .ex-ans { display: block; }
   .ex-badge { display: inline-block; border-radius: 6px; background: rgba(52, 211, 153, .16); color: #6ee7b7; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; padding: 2px 8px; }
   .ex-why { display: block; margin-top: 6px; font-size: 12px; line-height: 1.55; color: #8b9bb0; }
+  .drill { border: 1px solid #1e293b; background: #0f1c2e; border-radius: 12px; padding: 14px 16px; }
+  .drill-meta { margin: 6px 0 0; font-size: 11px; color: #7c8ba1; }
+  .drill-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+  .drill-item { display: block; width: 100%; text-align: left; border: 1px solid #1e293b; background: #0b1626; border-radius: 10px; padding: 10px 12px; }
+  .drill-item:hover { background: #12233a; }
+  .drill-item.open { border-color: #1f6b45; background: rgba(52, 211, 153, .07); }
+  .drill-head { display: flex; gap: 8px; align-items: flex-start; }
+  .lv { flex: none; margin-top: 2px; border-radius: 999px; border: 1px solid #334155; padding: 1px 7px; font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #93c5fd; }
+  .lv-understand { color: #6ee7b7; }
+  .lv-apply { color: #fcd34d; }
+  .lv-analyze { color: #fda4af; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0 0 34px; }
+  .opt { border: 1px solid #26374f; border-radius: 7px; padding: 2px 8px; font-size: 12px; color: #c7d3e3; }
+  .opt.correct { border-color: #1f6b45; background: rgba(52, 211, 153, .14); color: #a7f3d0; }
+  .drill-item .ex-ans { margin-left: 34px; }
+  .drill-item.open .ex-ans { display: block; }
   .tr { border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; }
   .tr-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px; border-bottom: 1px solid #1e293b; }
   .tr-head p { margin: 0; font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: #34d399; }
@@ -402,6 +418,71 @@ function blockNode(block, tracks) {
     return box;
   }
 
+  if (block.kind === 'drill') {
+    const box = el('div', 'drill');
+    if (block.title) box.appendChild(el('p', 'ex-title', block.title));
+    if (block.instructions) box.appendChild(el('p', 'ex-instr', block.instructions));
+    const bank = block.questions || [];
+    const size = Math.min(block.size || 10, 10, bank.length);
+    box.appendChild(
+      el(
+        'p',
+        'drill-meta',
+        size + ' / ' + bank.length + ' câu — ứng dụng xáo lại bộ câu mỗi lượt làm bài.',
+      ),
+    );
+
+    // A fixed, level-balanced sample for the printable deck; the app randomises.
+    const quotas = { remember: 3, understand: 3, apply: 2, analyze: 2 };
+    const labels = {
+      remember: 'Nhận biết',
+      understand: 'Thông hiểu',
+      apply: 'Vận dụng',
+      analyze: 'Vận dụng cao',
+    };
+    const picked = [];
+    ['remember', 'understand', 'apply', 'analyze'].forEach(function (level) {
+      bank
+        .filter(function (question) { return question.level === level; })
+        .slice(0, quotas[level])
+        .forEach(function (question) {
+          if (picked.length < size) picked.push(question);
+        });
+    });
+    bank.forEach(function (question) {
+      if (picked.length < size && picked.indexOf(question) === -1) picked.push(question);
+    });
+
+    const list = el('ol', 'drill-list');
+    picked.forEach(function (question, questionIndex) {
+      const li = el('li');
+      const button = el('button', 'drill-item' + (answersOpen ? ' open' : ''));
+      button.type = 'button';
+      const head = el('span', 'drill-head');
+      head.appendChild(el('span', 'ex-num', String(questionIndex + 1)));
+      head.appendChild(el('span', 'lv lv-' + question.level, labels[question.level] || question.level));
+      head.appendChild(el('span', 'ex-prompt', question.prompt));
+      button.appendChild(head);
+      if (question.options && question.options.length) {
+        const opts = el('span', 'opts');
+        question.options.forEach(function (option) {
+          const correct = answersOpen && option === question.answer;
+          opts.appendChild(el('span', 'opt' + (correct ? ' correct' : ''), option));
+        });
+        button.appendChild(opts);
+      }
+      const answer = el('span', 'ex-ans');
+      answer.appendChild(el('span', 'ex-badge', 'Đáp án: ' + question.answer));
+      if (question.explanation) answer.appendChild(el('span', 'ex-why', question.explanation));
+      button.appendChild(answer);
+      button.addEventListener('click', function () { button.classList.toggle('open'); });
+      li.appendChild(button);
+      list.appendChild(li);
+    });
+    box.appendChild(list);
+    return box;
+  }
+
   // The script lives in the full-screen modal, never inline.
   if (block.kind === 'transcript') return null;
 
@@ -472,7 +553,9 @@ function render() {
     dotsEl.appendChild(el('span', 'dot' + (i === index ? ' on' : '')));
   });
   countEl.textContent = 'Slide ' + (index + 1) + ' / ' + data.slides.length;
-  const hasExercise = (slide.blocks || []).some(function (block) { return block.kind === 'exercise'; });
+  const hasExercise = (slide.blocks || []).some(function (block) {
+    return block.kind === 'exercise' || block.kind === 'drill';
+  });
   document.getElementById('answersBtn').style.display = hasExercise ? '' : 'none';
   document.getElementById('scriptBtn').style.display = scriptContext(slide) ? '' : 'none';
   stageEl.scrollTop = 0;

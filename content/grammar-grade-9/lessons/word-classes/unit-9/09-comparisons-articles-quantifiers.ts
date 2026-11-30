@@ -1,0 +1,478 @@
+import type { TeachingLesson } from '../../../../../services/teachingMaterials';
+
+/**
+ * Bài 9 — Comparisons, articles & quantifiers.
+ *
+ * Hai drill block dùng chung một ngân hàng câu hỏi chia theo tháp nhận thức;
+ * mỗi lượt làm bài chỉ phục vụ 10 câu và được xáo lại hoàn toàn.
+ */
+const lesson: TeachingLesson = {
+  id: 'grammar-g9-comparisons-articles',
+  title: 'Bài 9 · Comparisons, articles & quantifiers',
+  subtitle: 'So sánh, mạo từ và lượng từ trong đề thi',
+  source: 'Grammar Grade 9',
+  level: 'Lớp 9 · A2–B1',
+  pages: '9',
+  duration: '30–35 phút',
+  createdAt: Date.UTC(2026, 11, 1),
+  builtIn: true,
+  slides: [
+    {
+      id: 'cover',
+      kicker: 'Bài 9 · Chuyên đề 3 · Từ loại & liên kết',
+      title: 'Ba nhóm ngữ pháp nhỏ nhưng mất điểm nhiều',
+      lead: 'So sánh, mạo từ và lượng từ xuất hiện trong hầu hết mọi đề thi vào lớp 10, thường ở dạng trắc nghiệm chọn từ.',
+      blocks: [
+        {
+          kind: 'cards',
+          items: [
+            { title: 'So sánh', body: 'Bằng, hơn, nhất và so sánh kép — đúng dạng tính từ ngắn hay dài.' },
+            { title: 'Mạo từ', body: 'a, an, the và trường hợp không dùng mạo từ.' },
+            { title: 'Lượng từ', body: 'some/any, much/many, a few/a little, few/little, enough.' },
+          ],
+        },
+        {
+          kind: 'callout',
+          tone: 'goal',
+          title: 'Mục tiêu bài học',
+          body: 'Nhận diện đúng dạng tính từ và lượng từ phù hợp với loại danh từ trong câu.',
+        },
+      ],
+      notes:
+        'Khởi động: cho học sinh so sánh hai bạn trong lớp bằng ba câu (bằng, hơn, nhất). Ghi lên bảng rồi mới vào bài.',
+      pageLabel: 'Bài 9 · Trang 1',
+      audio: [],
+    },
+    {
+      id: 'comparisons',
+      kicker: 'Lý thuyết 1',
+      title: 'So sánh bằng, so sánh hơn, so sánh nhất',
+      lead: 'Trước hết phải xác định tính từ ngắn hay dài, sau đó mới chọn công thức và dạng đúng.',
+      blocks: [
+        {
+          kind: 'table',
+          headers: ['Loại', 'Tính từ ngắn', 'Tính từ dài'],
+          rows: [
+            ['So sánh bằng', 'as + adj + as', 'as + adj + as'],
+            ['So sánh hơn', 'adj-er + than', 'more + adj + than'],
+            ['So sánh nhất', 'the + adj-est', 'the + most + adj'],
+            ['Ví dụ hơn', 'taller than', 'more beautiful than'],
+            ['Ví dụ nhất', 'the tallest', 'the most beautiful'],
+          ],
+        },
+        {
+          kind: 'bullets',
+          items: [
+            'Tính từ ngắn thường có một âm tiết; gấp đôi phụ âm cuối với big → bigger, hot → hotter.',
+            'Tận cùng bằng -y đổi thành -i rồi thêm -er/-est: happy → happier → the happiest.',
+            'Bất quy tắc: good → better → the best; bad → worse → the worst; many/much → more → the most; little → less → the least.',
+            'So sánh kép: “The more you practise, the better you become.”',
+            'Có thể dùng “less + adj” và “the least + adj” cho chiều giảm.',
+          ],
+        },
+        {
+          kind: 'callout',
+          tone: 'remember',
+          title: 'Bẫy thường gặp',
+          body: 'Không dùng “more” với tính từ đã thêm -er: sai “more taller”, đúng “taller”. Với tính từ dài cũng không thêm -er: sai “intelligenter”, đúng “more intelligent”.',
+        },
+      ],
+      notes:
+        'Cho học sinh phân loại nhanh 10 tính từ vào hai cột ngắn/dài trước khi áp công thức. Nhấn mạnh lỗi “more taller” rất hay gặp.',
+      pageLabel: 'Bài 9 · Trang 2',
+      audio: [],
+    },
+    {
+      id: 'articles-quantifiers',
+      kicker: 'Lý thuyết 2',
+      title: 'Mạo từ và lượng từ',
+      lead: 'Mạo từ phụ thuộc vào việc danh từ đã xác định hay chưa; lượng từ phụ thuộc vào danh từ đếm được hay không đếm được.',
+      blocks: [
+        {
+          kind: 'split',
+          left: {
+            title: 'Mạo từ',
+            items: [
+              'a / an: danh từ số ít đếm được, nhắc đến lần đầu. A + phụ âm, an + nguyên âm.',
+              'the: danh từ đã xác định, duy nhất hoặc đã nhắc trước đó.',
+              'Không dùng mạo từ: danh từ số nhiều hoặc không đếm được nói chung.',
+              'an hour, an honest man, a university, a European country.',
+            ],
+          },
+          right: {
+            title: 'Lượng từ',
+            items: [
+              'some dùng câu khẳng định và lời mời; any dùng câu phủ định và nghi vấn.',
+              'much + không đếm được; many + đếm được số nhiều.',
+              'a few + đếm được; a little + không đếm được (một chút, vẫn đủ).',
+              'few / little: ít, gần như không có, mang nghĩa phủ định.',
+              'enough đứng trước danh từ, sau tính từ: enough money, old enough.',
+            ],
+          },
+        },
+        {
+          kind: 'table',
+          headers: ['Lượng từ', 'Dùng với', 'Ví dụ'],
+          rows: [
+            ['much / many', 'much + không đếm được · many + đếm được', 'much time · many books'],
+            ['a few / a little', 'a few + đếm được · a little + không đếm được', 'a few friends · a little money'],
+            ['few / little', 'ít, gần như không có (nghĩa phủ định)', 'few friends · little time'],
+            ['some / any', 'cả hai loại danh từ', 'some books · any water'],
+          ],
+        },
+        {
+          kind: 'callout',
+          tone: 'example',
+          title: 'Lỗi kinh điển',
+          body: '“Many information” sai vì information không đếm được, phải dùng “much information”. “A few money” cũng sai, phải là “a little money”.',
+        },
+      ],
+      notes:
+        'Cho học sinh đặt câu với “a few” và “a little” cùng một danh từ phù hợp. Yêu cầu giải thích vì sao không dùng được lượng từ còn lại.',
+      pageLabel: 'Bài 9 · Trang 3',
+      audio: [],
+    },
+    {
+      id: 'drill-core',
+      kicker: 'Luyện tập 1',
+      title: 'So sánh — chọn đúng dạng tính từ',
+      lead: 'Mỗi lượt gồm 10 câu, rút ngẫu nhiên từ ngân hàng và luôn có đủ bốn mức nhận thức.',
+      blocks: [
+        {
+          kind: 'drill',
+          title: 'Exercise 1 · Comparisons',
+          instructions:
+            'Chọn đáp án đúng hoặc viết dạng đúng của tính từ trong ngoặc. Làm hết rồi bấm “Chấm điểm” để xem giải thích.',
+          size: 10,
+          questions: [
+            {
+              id: 'b9a-1',
+              level: 'remember',
+              prompt: 'She is ___ than her sister.',
+              options: ['tall', 'taller', 'tallest', 'more tall'],
+              answer: 'taller',
+              explanation: '“Tall” là tính từ ngắn, so sánh hơn thêm -er và có “than”.',
+            },
+            {
+              id: 'b9a-2',
+              level: 'remember',
+              prompt: 'This is the ___ (hot) day of the year.',
+              answer: 'hottest',
+              explanation: 'So sánh nhất với tính từ ngắn: gấp đôi phụ âm cuối rồi thêm -est → the hottest.',
+            },
+            {
+              id: 'b9a-3',
+              level: 'remember',
+              prompt: 'My bag is as ___ as yours.',
+              options: ['heavy', 'heavier', 'heaviest', 'more heavy'],
+              answer: 'heavy',
+              explanation: 'Cấu trúc so sánh bằng “as + tính từ nguyên dạng + as”.',
+            },
+            {
+              id: 'b9a-4',
+              level: 'remember',
+              prompt: 'Lan is the ___ (beautiful) girl in my class.',
+              answer: 'most beautiful',
+              explanation: 'Tính từ dài so sánh nhất dùng “the most + tính từ”.',
+            },
+            {
+              id: 'b9a-5',
+              level: 'understand',
+              prompt: 'Today is ___ than yesterday.',
+              options: ['cold', 'colder', 'coldest', 'more cold'],
+              answer: 'colder',
+              explanation: 'Tính từ ngắn một âm tiết, so sánh hơn → colder than.',
+            },
+            {
+              id: 'b9a-6',
+              level: 'understand',
+              prompt: 'This book is ___ (interesting) than that one.',
+              answer: 'more interesting',
+              explanation: '“Interesting” là tính từ dài nên dùng “more + tính từ”.',
+            },
+            {
+              id: 'b9a-7',
+              level: 'understand',
+              prompt: 'He is the ___ player in the team.',
+              options: ['best', 'better', 'goodest', 'more good'],
+              answer: 'best',
+              explanation: '“Good” bất quy tắc: good → better → the best.',
+            },
+            {
+              id: 'b9a-8',
+              level: 'understand',
+              prompt: 'My house is not as ___ (big) as yours.',
+              answer: 'big',
+              explanation: 'Sau “as” trong so sánh bằng dùng tính từ nguyên dạng: as big as.',
+            },
+            {
+              id: 'b9a-9',
+              level: 'apply',
+              prompt: 'The ___ we study, the ___ we learn.',
+              options: ['more / more', 'much / much', 'most / most', 'many / many'],
+              answer: 'more / more',
+              explanation: 'Cấu trúc so sánh kép: The more + S + V, the more + S + V.',
+            },
+            {
+              id: 'b9a-10',
+              level: 'apply',
+              prompt: 'Health is ___ (important) than money.',
+              answer: 'more important',
+              explanation: 'Tính từ dài “important” → more important than.',
+            },
+            {
+              id: 'b9a-11',
+              level: 'apply',
+              prompt: 'Of the three cars, this one is ___.',
+              options: ['the most expensive', 'more expensive', 'most expensive', 'expensivest'],
+              answer: 'the most expensive',
+              explanation: 'So sánh nhất với tính từ dài cần mạo từ “the” + most + tính từ.',
+            },
+            {
+              id: 'b9a-12',
+              level: 'apply',
+              prompt: 'It is getting ___ and ___ (cold) in winter.',
+              answer: 'colder and colder',
+              explanation: 'Cấu trúc “tính từ so sánh hơn + and + tính từ so sánh hơn” diễn tả mức tăng dần.',
+            },
+            {
+              id: 'b9a-13',
+              level: 'analyze',
+              prompt: 'Which sentence is correct?',
+              options: [
+                'She is more taller than me.',
+                'She is taller than me.',
+                'She is tallest than me.',
+                'She is more tall than me.',
+              ],
+              answer: 'She is taller than me.',
+              explanation: 'Không kết hợp “more” với tính từ đã thêm -er; tính từ ngắn chỉ thêm -er.',
+            },
+            {
+              id: 'b9a-14',
+              level: 'analyze',
+              prompt: 'Choose the sentence closest in meaning to: “No student in the class is as tall as Nam.”',
+              options: [
+                'Nam is the tallest student in the class.',
+                'Nam is taller than only one student.',
+                'Nam is the shortest student in the class.',
+                'Nam is as tall as the whole class.',
+              ],
+              answer: 'Nam is the tallest student in the class.',
+              explanation: 'Không ai cao bằng Nam = Nam cao nhất lớp.',
+            },
+            {
+              id: 'b9a-15',
+              level: 'analyze',
+              prompt: 'Choose the sentence closest in meaning to: “This is the most boring film I have ever seen.”',
+              options: [
+                'I have never seen a more boring film than this.',
+                'I have seen a more boring film than this.',
+                'This film is more boring than every film in the world.',
+                'I never see boring films.',
+              ],
+              answer: 'I have never seen a more boring film than this.',
+              explanation: 'So sánh nhất “the most boring… I have ever seen” tương đương “never seen a more boring film”.',
+            },
+            {
+              id: 'b9a-16',
+              level: 'analyze',
+              prompt: 'The ___ (little) money you spend, the better.',
+              answer: 'less',
+              explanation: 'So sánh kép với “little” bất quy tắc: little → less → the least.',
+            },
+          ],
+        },
+      ],
+      notes:
+        'Cho học sinh làm cá nhân 4 phút rồi so sánh cặp. Khi chữa, yêu cầu các em gọi tên loại so sánh trước khi giải thích dạng tính từ.',
+      pageLabel: 'Bài 9 · Trang 4',
+      audio: [],
+    },
+    {
+      id: 'drill-challenge',
+      kicker: 'Luyện tập 2',
+      title: 'Mạo từ và lượng từ — chọn đúng trong ngữ cảnh',
+      lead: 'Câu hỏi thường giấu tín hiệu ở loại danh từ: đếm được hay không đếm được, đã xác định hay chưa.',
+      blocks: [
+        {
+          kind: 'drill',
+          title: 'Exercise 2 · Articles & quantifiers',
+          instructions:
+            'Chọn đáp án đúng hoặc viết từ còn thiếu vào chỗ trống. Chú ý danh từ theo sau để chọn mạo từ hay lượng từ phù hợp.',
+          size: 10,
+          questions: [
+            {
+              id: 'b9b-1',
+              level: 'remember',
+              prompt: 'I have ___ apple every morning.',
+              options: ['a', 'an', 'the', 'some'],
+              answer: 'an',
+              explanation: '“Apple” bắt đầu bằng nguyên âm và nhắc lần đầu → an.',
+            },
+            {
+              id: 'b9b-2',
+              level: 'remember',
+              prompt: 'How ___ students are there in your class?',
+              answer: 'many',
+              explanation: '“Students” là danh từ đếm được số nhiều → many.',
+            },
+            {
+              id: 'b9b-3',
+              level: 'remember',
+              prompt: 'She is ___ honest girl.',
+              options: ['a', 'an', 'the', 'no article'],
+              answer: 'an',
+              explanation: '“Honest” có âm đầu là nguyên âm /ɒ/ nên dùng an.',
+            },
+            {
+              id: 'b9b-4',
+              level: 'remember',
+              prompt: 'There isn’t ___ milk in the fridge.',
+              answer: 'any',
+              explanation: 'Câu phủ định dùng “any” với danh từ không đếm được.',
+            },
+            {
+              id: 'b9b-5',
+              level: 'understand',
+              prompt: 'I need ___ information about the course.',
+              options: ['a', 'an', 'some', 'many'],
+              answer: 'some',
+              explanation: '“Information” không đếm được, câu khẳng định → some.',
+            },
+            {
+              id: 'b9b-6',
+              level: 'understand',
+              prompt: 'How ___ sugar do you need for the cake?',
+              answer: 'much',
+              explanation: '“Sugar” không đếm được → much.',
+            },
+            {
+              id: 'b9b-7',
+              level: 'understand',
+              prompt: 'There are only ___ students in the room.',
+              options: ['a little', 'a few', 'much', 'any'],
+              answer: 'a few',
+              explanation: '“Students” đếm được số nhiều → a few; “a little” chỉ dùng với không đếm được.',
+            },
+            {
+              id: 'b9b-8',
+              level: 'understand',
+              prompt: 'Hurry up! We have very ___ time left.',
+              answer: 'little',
+              explanation: '“Time” không đếm được, nghĩa “rất ít, gần như không còn” → little.',
+            },
+            {
+              id: 'b9b-9',
+              level: 'apply',
+              prompt: '___ sun rises in ___ east.',
+              options: ['The / the', 'A / an', 'The / an', 'A / the'],
+              answer: 'The / the',
+              explanation: 'Vật duy nhất (the sun) và phương hướng xác định (the east) đều dùng “the”.',
+            },
+            {
+              id: 'b9b-10',
+              level: 'apply',
+              prompt: 'My father is ___ engineer in a big company.',
+              answer: 'an',
+              explanation: 'Nghề nghiệp số ít nhắc lần đầu; “engineer” bắt đầu bằng nguyên âm → an.',
+            },
+            {
+              id: 'b9b-11',
+              level: 'apply',
+              prompt: 'Would you like ___ tea?',
+              options: ['some', 'any', 'many', 'a few'],
+              answer: 'some',
+              explanation: 'Lời mời dùng “some” dù là câu hỏi.',
+            },
+            {
+              id: 'b9b-12',
+              level: 'apply',
+              prompt: 'There is only ___ water left in the bottle.',
+              answer: 'a little',
+              explanation: '“Water” không đếm được, còn một chút và vẫn đủ → a little.',
+            },
+            {
+              id: 'b9b-13',
+              level: 'analyze',
+              prompt: 'Which sentence is correct?',
+              options: [
+                'She plays the piano very well.',
+                'She plays piano very well.',
+                'She plays a piano very well.',
+                'She plays an piano very well.',
+              ],
+              answer: 'She plays the piano very well.',
+              explanation: 'Trước tên nhạc cụ dùng “the”: play the piano, play the guitar.',
+            },
+            {
+              id: 'b9b-14',
+              level: 'analyze',
+              prompt: 'What does “We had few friends at the party” mean?',
+              options: [
+                'Almost no friends came to the party.',
+                'A lot of friends came to the party.',
+                'Some friends came to the party.',
+                'All our friends came to the party.',
+              ],
+              answer: 'Almost no friends came to the party.',
+              explanation: '“Few” không có “a” mang nghĩa phủ định: rất ít, gần như không có.',
+            },
+            {
+              id: 'b9b-15',
+              level: 'analyze',
+              prompt: 'Which sentence is NOT correct?',
+              options: [
+                'There are much books on the shelf.',
+                'There are many books on the shelf.',
+                'There is much water in the bottle.',
+                'There is a little milk in the glass.',
+              ],
+              answer: 'There are much books on the shelf.',
+              explanation: '“Books” đếm được số nhiều nên dùng many, không dùng much.',
+            },
+            {
+              id: 'b9b-16',
+              level: 'analyze',
+              prompt: 'He is ___ hour late for the meeting.',
+              answer: 'an',
+              explanation: '“Hour” có âm đầu là nguyên âm /aʊ/ dù viết bằng phụ âm h → dùng an.',
+            },
+          ],
+        },
+      ],
+      notes:
+        'Bài này dễ mất điểm ở các câu về loại danh từ nên cho học sinh làm theo cặp và gạch chân danh từ trước khi chọn đáp án.',
+      pageLabel: 'Bài 9 · Trang 5',
+      audio: [],
+    },
+    {
+      id: 'wrap',
+      kicker: 'Tổng kết',
+      title: 'Quy trình 3 bước khi gặp câu so sánh, mạo từ, lượng từ',
+      lead: 'Xác định loại từ → chọn công thức → kiểm tra dạng. Làm đúng thứ tự này sẽ tránh được phần lớn lỗi.',
+      blocks: [
+        {
+          kind: 'steps',
+          items: [
+            { title: 'Xác định tính từ ngắn hay dài', body: 'Một âm tiết hay nhiều âm tiết, có bất quy tắc không?' },
+            { title: 'Chọn công thức phù hợp', body: 'Bằng, hơn, nhất hay kép; a/an/the hay không mạo từ.' },
+            { title: 'Kiểm tra danh từ và dạng từ', body: 'Đếm được hay không đếm được; tính từ đã đúng hậu tố chưa.' },
+          ],
+        },
+        {
+          kind: 'callout',
+          tone: 'remember',
+          title: 'Bài tập về nhà',
+          body: 'Viết 6 câu so sánh về thành phố của em (2 câu hơn, 2 câu nhất, 2 câu bằng), và 4 câu có mạo từ hoặc lượng từ. Gạch chân từ cần chọn trong mỗi câu.',
+        },
+      ],
+      notes:
+        'Exit ticket: mỗi học sinh nói một câu so sánh đúng. Tiết sau chuyển sang Bài 10 — giới từ, cụm động từ và cấu tạo từ.',
+      pageLabel: 'Bài 9 · Trang 6',
+      audio: [],
+    },
+  ],
+};
+
+export default lesson;

@@ -126,7 +126,7 @@ export const dashboard = {
     libraryHint:
       'Build a lesson from a coursebook PDF and its listening audio, then project it without leaving the portal.',
     emptyHint:
-      'Lessons you build are stored on this device. The Cambridge Guide to IELTS lesson ships with the app.',
+      'Lessons you build are stored on this device. Cambridge Guide to IELTS and Grammar Grade 9 ship with the app.',
     create: 'Create lesson',
     createTitle: 'Create a teaching lesson',
     createBody:
@@ -212,6 +212,26 @@ export const dashboard = {
     scriptHint: 'Click any line to jump the audio there · Space play/pause · Esc close',
     goal: 'Today’s goal',
     audioLabel: 'Audio',
+
+    drillMeta: (served: number, bank: number) => `${served} questions per attempt · ${bank} in the bank`,
+    drillProgress: (answered: number, total: number) => `${answered}/${total} answered`,
+    drillNew: 'New set',
+    drillCheck: 'Check answers',
+    drillRetry: 'Try again',
+    drillScore: (correct: number, total: number) => `${correct}/${total} correct`,
+    drillGreat: 'Excellent — you have mastered this topic.',
+    drillOkay: 'Good progress — review the misses, then try a new set.',
+    drillLow: 'Reread the theory and come back for a new set.',
+    drillAnswer: 'Correct answer',
+    drillPlaceholder: 'Type your answer…',
+    drillUnanswered: (count: number) => `${count} question(s) left unanswered.`,
+    drillRandomHint: 'The set is reshuffled on every attempt.',
+    drillLevels: {
+      remember: 'Remember',
+      understand: 'Understand',
+      apply: 'Apply',
+      analyze: 'Analyse',
+    },
   },
 
   progress: {
