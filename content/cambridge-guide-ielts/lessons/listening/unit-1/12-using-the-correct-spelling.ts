@@ -30,7 +30,7 @@ const lesson: TeachingLesson = {
         },
         {
           kind: 'callout',
-          tone: 'example',
+          tone: 'goal',
           title: 'Today’s goal',
           body: 'Write the first letter immediately, then complete the word from the conversation around it.',
         },
@@ -95,6 +95,22 @@ const lesson: TeachingLesson = {
           ],
         },
         {
+          kind: 'audio',
+          trackIds: ['track-3'],
+        },
+        {
+          kind: 'transcript',
+          title: 'Track 3 · full script',
+          source: 'Recording script · page 333',
+          lines: [
+            { heading: '1', text: 'I’m not sure, but I think it starts with an F.' },
+            { heading: '2', text: 'No, I’m pretty sure it’s double L.' },
+            { heading: '3', text: 'Is that M for Mary?' },
+            { heading: '4', text: 'Sorry, was that last letter a T or a C?' },
+            { heading: '5', text: 'Do you know if it’s spelt with a C-H or S-H?' },
+          ],
+        },
+        {
           kind: 'callout',
           tone: 'tip',
           title: 'Write, do not wait',
@@ -151,6 +167,11 @@ const lesson: TeachingLesson = {
               explanation: '“three letters and three numbers. It’s H-L-P 528.”',
             },
           ],
+        },
+        {
+          kind: 'audio',
+          trackIds: ['track-4'],
+          caption: 'Full script: Exercise 2.3 — same recording.',
         },
         {
           kind: 'callout',
@@ -218,52 +239,14 @@ const lesson: TeachingLesson = {
             },
           ],
         },
-      ],
-      notes:
-        'This exercise teaches the language of spelling, not just the answers. Highlight “double E”, “all one word”, “lower case” and “like the flower” on the board.',
-      pageLabel: 'Page 16',
-      audio: [
         {
-          id: 'track-4b',
-          label: 'Track 4 · replay for 2.3 (1:55)',
-          src: track('Cam04.mp3'),
+          kind: 'audio',
+          trackIds: ['track-4b'],
         },
-      ],
-    },
-    {
-      id: 'script-3',
-      kicker: 'Recording script',
-      title: 'Track 3 · five short lines',
-      lead: 'Notice how little context each line gives — the letters are the answer.',
-      blocks: [
         {
           kind: 'transcript',
-          title: 'Track 3',
-          source: 'Recording script · page 333',
-          lines: [
-            { heading: '1', text: 'I’m not sure, but I think it starts with an F.' },
-            { heading: '2', text: 'No, I’m pretty sure it’s double L.' },
-            { heading: '3', text: 'Is that M for Mary?' },
-            { heading: '4', text: 'Sorry, was that last letter a T or a C?' },
-            { heading: '5', text: 'Do you know if it’s spelt with a C-H or S-H?' },
-          ],
-        },
-      ],
-      notes:
-        'Read the lines aloud and ask students to write the letters as they listen — without looking at the answers.',
-      pageLabel: 'Recording script · page 333',
-      audio: [],
-    },
-    {
-      id: 'script-4a',
-      kicker: 'Recording script',
-      title: 'Track 4 · conversations 1–3',
-      lead: 'Every spelling is hidden inside an ordinary exchange.',
-      blocks: [
-        {
-          kind: 'transcript',
-          title: 'Track 4 · part 1',
-          source: 'Recording script · page 333',
+          title: 'Track 4 · full script',
+          source: 'Recording script · pages 333–334',
           lines: [
             {
               heading: 'Conversation 1',
@@ -278,10 +261,7 @@ const lesson: TeachingLesson = {
               speaker: 'A',
               text: 'And what’s your address, in case we need to post any information out to you?',
             },
-            {
-              speaker: 'B',
-              text: 'Oh, OK, I live at 63, Beeton Road. That’s B-double E-T-O-N.',
-            },
+            { speaker: 'B', text: 'Oh, OK, I live at 63, Beeton Road. That’s B-double E-T-O-N.' },
             { speaker: 'A', text: 'Sorry, was that last letter N or M?' },
             { speaker: 'B', text: 'N for November.' },
             {
@@ -292,25 +272,6 @@ const lesson: TeachingLesson = {
             { speaker: 'B', text: 'Yes, just go to www.kickers.com.' },
             { speaker: 'A', text: 'Is that K-I-C-K-E-R-S?' },
             { speaker: 'B', text: 'That’s right, all one word and all lower case.' },
-          ],
-        },
-      ],
-      notes:
-        'Pause on “B-double E-T-O-N” and ask what “double E” means. Then ask why the speaker says “N for November”.',
-      pageLabel: 'Recording script · page 333',
-      audio: [],
-    },
-    {
-      id: 'script-4b',
-      kicker: 'Recording script',
-      title: 'Track 4 · conversations 4–5',
-      lead: 'The spelling is rarely the only thing happening in the line.',
-      blocks: [
-        {
-          kind: 'transcript',
-          title: 'Track 4 · part 2',
-          source: 'Recording script · page 333',
-          lines: [
             {
               heading: 'Conversation 4',
               speaker: 'A',
@@ -342,9 +303,15 @@ const lesson: TeachingLesson = {
         },
       ],
       notes:
-        'Ask students to underline every phrase in the script that tells you how to write the word. That list becomes their checklist for Section 1.',
-      pageLabel: 'Recording script · page 334',
-      audio: [],
+        'This exercise teaches the language of spelling, not just the answers. Highlight “double E”, “all one word”, “lower case” and “like the flower” on the board.',
+      pageLabel: 'Page 16',
+      audio: [
+        {
+          id: 'track-4b',
+          label: 'Track 4 · replay for 2.3 (1:55)',
+          src: track('Cam04.mp3'),
+        },
+      ],
     },
     {
       id: 'wrap',

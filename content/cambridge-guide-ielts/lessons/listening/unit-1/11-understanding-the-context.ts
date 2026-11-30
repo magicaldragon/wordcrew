@@ -30,7 +30,7 @@ const lesson: TeachingLesson = {
         },
         {
           kind: 'callout',
-          tone: 'example',
+          tone: 'goal',
           title: 'Today’s goal',
           body: 'Use the introduction — not the questions — to predict the situation before the first word.',
         },
@@ -107,6 +107,33 @@ const lesson: TeachingLesson = {
               answer: 'D · describing a research project',
               explanation:
                 '“an ecology student giving a presentation about a recent field trip to Canada.”',
+            },
+          ],
+        },
+        {
+          kind: 'audio',
+          trackIds: ['track-2'],
+        },
+        {
+          kind: 'transcript',
+          title: 'Track 2 · full script',
+          source: 'Recording script · page 333',
+          lines: [
+            {
+              heading: '1',
+              text: 'You will hear a telephone conversation between a man and his daughter Susie about a birthday party they need to organise.',
+            },
+            {
+              heading: '2',
+              text: 'You will hear a woman speaking on the radio about buying presents for people of different ages.',
+            },
+            {
+              heading: '3',
+              text: 'You will hear two biology students explaining their research ideas to their university lecturer.',
+            },
+            {
+              heading: '4',
+              text: 'You will hear an ecology student giving a presentation about a recent field trip to Canada.',
             },
           ],
         },
@@ -239,32 +266,12 @@ const lesson: TeachingLesson = {
           ],
         },
         {
-          kind: 'callout',
-          tone: 'example',
-          title: 'Pattern',
-          body: 'Sections 1 and 3 are conversations; Sections 2 and 4 are monologues. The section number alone gives you the speaker count.',
+          kind: 'audio',
+          trackIds: ['track-2b'],
         },
-      ],
-      notes:
-        'Play Track 2 a second time. Students often miss the lecturer because the students speak first — point out that a third voice arrives mid-section.',
-      pageLabel: 'Page 15',
-      audio: [
-        {
-          id: 'track-2b',
-          label: 'Track 2 · replay for 1.2 (0:45)',
-          src: track('Cam02.mp3'),
-        },
-      ],
-    },
-    {
-      id: 'script',
-      kicker: 'Recording script',
-      title: 'Track 2 · the four introductions',
-      lead: 'Read back over the lines that carry the context.',
-      blocks: [
         {
           kind: 'transcript',
-          title: 'Track 2',
+          title: 'Track 2 · full script',
           source: 'Recording script · page 333',
           lines: [
             {
@@ -285,11 +292,23 @@ const lesson: TeachingLesson = {
             },
           ],
         },
+        {
+          kind: 'callout',
+          tone: 'example',
+          title: 'Pattern',
+          body: 'Sections 1 and 3 are conversations; Sections 2 and 4 are monologues. The section number alone gives you the speaker count.',
+        },
       ],
       notes:
-        'Read the script aloud with the class or let them scan it. Ask which words in each line are the “context nouns”.',
-      pageLabel: 'Recording script · page 333',
-      audio: [],
+        'Play Track 2 a second time. Students often miss the lecturer because the students speak first — point out that a third voice arrives mid-section.',
+      pageLabel: 'Page 15',
+      audio: [
+        {
+          id: 'track-2b',
+          label: 'Track 2 · replay for 1.2 (0:45)',
+          src: track('Cam02.mp3'),
+        },
+      ],
     },
     {
       id: 'wrap',

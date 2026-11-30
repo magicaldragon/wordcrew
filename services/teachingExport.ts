@@ -110,6 +110,14 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
   .callout.example strong { color: #38bdf8; }
   .callout.remember { border-color: #fbbf24; }
   .callout.remember strong { color: #fbbf24; }
+  .goal { border: 1px solid #1f6b45; background: #0f2c1f; border-radius: 16px; padding: 18px 20px; }
+  .goal strong { display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #6ee7b7; }
+  .goal p { margin: 8px 0 0; font-size: clamp(20px, 2vw, 30px); font-weight: 800; line-height: 1.3; color: #f1f5f9; }
+  .aud { border: 1px solid #1f6b45; background: #0f2c1f; border-radius: 12px; padding: 12px 14px; }
+  .aud > p { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #6ee7b7; }
+  .aud .track-label { margin: 8px 0 4px; }
+  .aud .track-label:first-of-type { margin-top: 0; }
+  .aud span.caption { display: block; margin-top: 8px; font-size: 12px; color: #8b9bb0; }
   .steps { margin: 0; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
   .steps li { position: relative; padding-left: 44px; }
   .steps li::before { counter-increment: step; content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid #1f6b45; background: #0f2c1f; color: #34d399; font-size: 11px; font-weight: 700; }
@@ -202,7 +210,7 @@ function bulletList(items, className) {
   return list;
 }
 
-function blockNode(block) {
+function blockNode(block, tracks) {
   if (block.kind === 'bullets') return bulletList(block.items);
 
   if (block.kind === 'cards') {
@@ -257,9 +265,37 @@ function blockNode(block) {
   }
 
   if (block.kind === 'callout') {
+    if (block.tone === 'goal') {
+      const box = el('div', 'goal');
+      box.appendChild(el('strong', '', block.title || 'Today’s goal'));
+      box.appendChild(el('p', '', block.body));
+      return box;
+    }
     const box = el('div', 'callout ' + block.tone);
     if (block.title) box.appendChild(el('strong', '', block.title));
     box.appendChild(el('p', '', block.body));
+    return box;
+  }
+
+  if (block.kind === 'audio') {
+    const box = el('div', 'aud');
+    box.appendChild(el('p', '', 'Audio'));
+    (block.trackIds || []).forEach(function (id) {
+      const track = (tracks || []).find(function (item) { return item.id === id; });
+      if (!track) return;
+      box.appendChild(el('div', 'track-label', track.label));
+      const audio = el('audio');
+      audio.controls = true;
+      audio.preload = 'none';
+      audio.src = track.src;
+      audio.addEventListener('play', function () {
+        document.querySelectorAll('audio').forEach(function (other) {
+          if (other !== audio) other.pause();
+        });
+      });
+      box.appendChild(audio);
+    });
+    if (block.caption) box.appendChild(el('span', 'caption', block.caption));
     return box;
   }
 
@@ -297,10 +333,8 @@ function blockNode(block) {
     box.appendChild(head);
     const body = el('div', 'tr-body');
     block.lines.forEach(function (line) {
-      if (line.heading) {
-        body.appendChild(el('p', 'tr-h', line.heading));
-        return;
-      }
+      if (line.heading) body.appendChild(el('p', 'tr-h', line.heading));
+      if (!line.text) return;
       const p = el('p', 'tr-line');
       if (line.speaker) p.appendChild(el('strong', '', line.speaker));
       p.appendChild(document.createTextNode(line.text));
@@ -331,14 +365,22 @@ function render() {
 
   if (slide.blocks && slide.blocks.length) {
     const blocks = el('div', 'blocks');
-    slide.blocks.forEach(function (block) { blocks.appendChild(blockNode(block)); });
+    slide.blocks.forEach(function (block) { blocks.appendChild(blockNode(block, slide.audio)); });
     wrap.appendChild(blocks);
   }
 
-  if (slide.audio && slide.audio.length) {
+  let placed = [];
+  (slide.blocks || []).forEach(function (block) {
+    if (block.kind === 'audio') placed = placed.concat(block.trackIds || []);
+  });
+  const looseTracks = (slide.audio || []).filter(function (track) {
+    return placed.indexOf(track.id) === -1;
+  });
+
+  if (looseTracks.length) {
     const box = el('div', 'audio');
     box.appendChild(el('p', '', 'Audio'));
-    slide.audio.forEach(function (track) {
+    looseTracks.forEach(function (track) {
       const row = el('div');
       row.appendChild(el('div', 'track-label', track.label));
       const audio = el('audio');

@@ -49,8 +49,14 @@ export type LessonBlock =
       left: { title: string; items: string[] };
       right: { title: string; items: string[] };
     }
-  | { kind: 'callout'; tone: 'tip' | 'example' | 'remember'; title?: string; body: string }
+  | { kind: 'callout'; tone: 'tip' | 'example' | 'remember' | 'goal'; title?: string; body: string }
   | { kind: 'steps'; items: { title: string; body?: string }[] }
+  | {
+      kind: 'audio';
+      /** Ids of tracks in the slide's `audio` array, played at this point in the slide. */
+      trackIds: string[];
+      caption?: string;
+    }
   | {
       kind: 'exercise';
       title?: string;
@@ -139,6 +145,10 @@ export const teachingAsset = (bookSlug: string, path: string): string =>
   `${import.meta.env.BASE_URL}teaching/${bookSlug}/${path}`;
 
 export const lessonSlideCount = (lesson: TeachingLesson): number => lesson.slides.length;
+
+/** Track ids that an `audio` block already plays inside the slide body. */
+export const placedAudioIds = (slide: LessonSlide): string[] =>
+  slide.blocks.flatMap((block) => (block.kind === 'audio' ? block.trackIds : []));
 
 export const lessonAudioCount = (lesson: TeachingLesson): number =>
   lesson.slides.reduce((total, slide) => total + slide.audio.length, 0);

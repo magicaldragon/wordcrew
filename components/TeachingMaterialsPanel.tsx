@@ -11,6 +11,7 @@ import {
   lessonSlideCount,
   listStoredLessons,
   makeId,
+  placedAudioIds,
   saveStoredLesson,
   slideBullets,
   withSlideBullets,
@@ -379,35 +380,39 @@ const LessonCard: React.FC<{
 
 const CALLOUT_TONES = {
   tip: {
-    box: 'border-emerald-400/45 bg-emerald-400/10',
-    label: 'text-emerald-300',
+    box: 'border-[var(--wa-5)] bg-[var(--wa-2)]',
+    label: 'text-[var(--wa-11)]',
     icon: 'check' as const,
   },
   example: {
-    box: 'border-sky-400/45 bg-sky-400/10',
-    label: 'text-sky-300',
+    box: 'border-sky-500/50 bg-sky-500/10 dark:border-sky-400/45 dark:bg-sky-400/10',
+    label: 'text-sky-700 dark:text-sky-300',
     icon: 'type' as const,
   },
   remember: {
-    box: 'border-amber-400/45 bg-amber-400/10',
-    label: 'text-amber-300',
+    box: 'border-amber-500/50 bg-amber-500/10 dark:border-amber-400/45 dark:bg-amber-400/10',
+    label: 'text-amber-700 dark:text-amber-300',
     icon: 'trophy' as const,
   },
 };
 
-const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
-  block,
-  revealAnswers,
-}) => {
+const BlockView: React.FC<{
+  block: LessonBlock;
+  revealAnswers: boolean;
+  tracks: LessonAudio[];
+  onPlayAudio: (element: HTMLAudioElement) => void;
+}> = ({ block, revealAnswers, tracks, onPlayAudio }) => {
+  const copy = useT('dashboard').teaching;
+
   if (block.kind === 'bullets') {
     return (
       <ul className="space-y-2.5">
         {block.items.map((item, itemIndex) => (
           <li
             key={itemIndex}
-            className="relative pl-5 text-sm leading-relaxed text-white/85 md:text-base"
+            className="relative pl-5 text-sm leading-relaxed text-[var(--wn-11)] md:text-base"
           >
-            <span className="absolute left-0 top-[0.6em] h-1.5 w-1.5 rounded-full bg-emerald-300" />
+            <span className="absolute left-0 top-[0.6em] h-1.5 w-1.5 rounded-full bg-[var(--wa-9)]" />
             {item}
           </li>
         ))}
@@ -427,11 +432,11 @@ const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
         {block.items.map((item, itemIndex) => (
           <div
             key={itemIndex}
-            className="rounded-xl border border-white/10 bg-white/[0.045] p-4 transition-colors hover:bg-white/[0.07]"
+            className="rounded-xl border border-[var(--wn-4)] bg-[var(--card-bg)] p-4 transition-colors hover:bg-[var(--surface-hover)]"
           >
-            <p className="text-[0.95rem] font-bold leading-snug text-white">{item.title}</p>
+            <p className="text-[0.95rem] font-bold leading-snug text-[var(--wn-12)]">{item.title}</p>
             {item.body && (
-              <p className="mt-1 text-[0.8rem] leading-relaxed text-white/60">{item.body}</p>
+              <p className="mt-1 text-[0.8rem] leading-relaxed text-[var(--wn-10)]">{item.body}</p>
             )}
           </div>
         ))}
@@ -442,15 +447,15 @@ const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
   if (block.kind === 'table') {
     return (
       <div>
-        <div className="overflow-x-auto rounded-xl border border-white/10">
+        <div className="overflow-x-auto rounded-xl border border-[var(--wn-4)]">
           <table className="w-full border-collapse text-left text-[0.82rem] md:text-sm">
             <thead>
-              <tr className="bg-white/[0.06]">
+              <tr className="bg-[var(--wn-2)]">
                 {block.headers.map((header, headerIndex) => (
                   <th
                     key={headerIndex}
                     scope="col"
-                    className="whitespace-nowrap px-3 py-2.5 text-[0.65rem] font-bold uppercase tracking-wider text-white/55"
+                    className="whitespace-nowrap px-3 py-2.5 text-[0.65rem] font-bold uppercase tracking-wider text-[var(--wn-9)]"
                   >
                     {header}
                   </th>
@@ -459,12 +464,14 @@ const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
             </thead>
             <tbody>
               {block.rows.map((row, rowIndex) => (
-                <tr key={rowIndex} className="border-t border-white/10">
+                <tr key={rowIndex} className="border-t border-[var(--wn-4)]">
                   {row.map((cell, cellIndex) => (
                     <td
                       key={cellIndex}
                       className={`px-3 py-2.5 align-top leading-relaxed ${
-                        cellIndex === 0 ? 'font-semibold text-white/90' : 'text-white/70'
+                        cellIndex === 0
+                          ? 'font-semibold text-[var(--wn-12)]'
+                          : 'text-[var(--wn-11)]'
                       }`}
                     >
                       {cell}
@@ -475,7 +482,7 @@ const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
             </tbody>
           </table>
         </div>
-        {block.caption && <p className="mt-2 text-xs text-white/45">{block.caption}</p>}
+        {block.caption && <p className="mt-2 text-xs text-[var(--wn-9)]">{block.caption}</p>}
       </div>
     );
   }
@@ -484,15 +491,21 @@ const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
     return (
       <div className="grid gap-3 md:grid-cols-2">
         {[block.left, block.right].map((panel) => (
-          <div key={panel.title} className="rounded-xl border border-white/10 bg-white/[0.045] p-4">
-            <p className="mb-2.5 flex items-center gap-2 text-[0.7rem] font-bold uppercase tracking-wider text-emerald-300">
-              <span className="h-3 w-1 rounded-full bg-emerald-300" />
+          <div
+            key={panel.title}
+            className="rounded-xl border border-[var(--wn-4)] bg-[var(--card-bg)] p-4"
+          >
+            <p className="mb-2.5 flex items-center gap-2 text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wa-11)]">
+              <span className="h-3 w-1 rounded-full bg-[var(--wa-9)]" />
               {panel.title}
             </p>
             <ul className="space-y-2">
               {panel.items.map((item, itemIndex) => (
-                <li key={itemIndex} className="relative pl-4 text-[0.85rem] leading-relaxed text-white/75">
-                  <span className="absolute left-0 top-[0.6em] h-1 w-1 rounded-full bg-white/40" />
+                <li
+                  key={itemIndex}
+                  className="relative pl-4 text-[0.85rem] leading-relaxed text-[var(--wn-11)]"
+                >
+                  <span className="absolute left-0 top-[0.6em] h-1 w-1 rounded-full bg-[var(--wn-5)]" />
                   {item}
                 </li>
               ))}
@@ -504,16 +517,36 @@ const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
   }
 
   if (block.kind === 'callout') {
+    if (block.tone === 'goal') {
+      return (
+        <div className="rounded-2xl border border-[var(--wa-5)] bg-[var(--wa-2)] p-5 md:p-6">
+          <p className="flex items-center gap-2 text-[0.7rem] font-black uppercase tracking-[0.18em] text-[var(--wa-11)]">
+            <Icon name="trophy" size={14} />
+            {block.title ?? copy.goal}
+          </p>
+          <p className="mt-2 text-2xl font-bold leading-snug text-[var(--wn-12)] md:text-3xl">
+            {block.body}
+          </p>
+        </div>
+      );
+    }
+
     const tone = CALLOUT_TONES[block.tone];
     return (
       <div className={`rounded-r-xl border-l-4 p-4 ${tone.box}`}>
-        <p className={`mb-1 flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-widest ${tone.label}`}>
+        <p
+          className={`mb-1 flex items-center gap-1.5 text-[0.65rem] font-bold uppercase tracking-widest ${tone.label}`}
+        >
           <Icon name={tone.icon} size={12} />
           {block.title ?? block.tone}
         </p>
-        <p className="text-sm leading-relaxed text-white/80">{block.body}</p>
+        <p className="text-sm leading-relaxed text-[var(--wn-11)]">{block.body}</p>
       </div>
     );
+  }
+
+  if (block.kind === 'audio') {
+    return <AudioBlock block={block} tracks={tracks} onPlayAudio={onPlayAudio} />;
   }
 
   if (block.kind === 'exercise') {
@@ -528,16 +561,55 @@ const BlockView: React.FC<{ block: LessonBlock; revealAnswers: boolean }> = ({
     <ol className="space-y-3">
       {block.items.map((item, itemIndex) => (
         <li key={itemIndex} className="relative pl-11">
-          <span className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-400/10 text-[0.7rem] font-bold tabular-nums text-emerald-300">
+          <span className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-[var(--wa-5)] bg-[var(--wa-2)] text-[0.7rem] font-bold tabular-nums text-[var(--wa-11)]">
             {String(itemIndex + 1).padStart(2, '0')}
           </span>
-          <p className="text-[0.95rem] font-bold leading-snug text-white">{item.title}</p>
+          <p className="text-[0.95rem] font-bold leading-snug text-[var(--wn-12)]">{item.title}</p>
           {item.body && (
-            <p className="mt-0.5 text-[0.82rem] leading-relaxed text-white/60">{item.body}</p>
+            <p className="mt-0.5 text-[0.82rem] leading-relaxed text-[var(--wn-10)]">{item.body}</p>
           )}
         </li>
       ))}
     </ol>
+  );
+};
+
+/** The recording for this task, sitting right under the rubric. */
+const AudioBlock: React.FC<{
+  block: Extract<LessonBlock, { kind: 'audio' }>;
+  tracks: LessonAudio[];
+  onPlayAudio: (element: HTMLAudioElement) => void;
+}> = ({ block, tracks, onPlayAudio }) => {
+  const copy = useT('dashboard').teaching;
+  const selected = block.trackIds
+    .map((id) => tracks.find((track) => track.id === id))
+    .filter((track): track is LessonAudio => Boolean(track));
+
+  if (selected.length === 0) return null;
+
+  return (
+    <div className="rounded-xl border border-[var(--wa-5)] bg-[var(--wa-2)] p-3.5">
+      <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[var(--wa-11)]">
+        {copy.audioLabel}
+      </p>
+      <div className="mt-2 space-y-2.5">
+        {selected.map((track) => (
+          <div key={track.id}>
+            <p className="mb-1.5 text-xs font-semibold text-[var(--wn-11)]">{track.label}</p>
+            <audio
+              controls
+              preload="none"
+              src={track.src}
+              className="w-full"
+              onPlay={(event) => onPlayAudio(event.currentTarget)}
+            />
+          </div>
+        ))}
+      </div>
+      {block.caption && (
+        <p className="mt-2 text-xs leading-relaxed text-[var(--wn-9)]">{block.caption}</p>
+      )}
+    </div>
   );
 };
 
@@ -560,14 +632,14 @@ const ExerciseBlock: React.FC<{
       {(block.title || block.instructions || block.note) && (
         <div className="space-y-1">
           {block.title && (
-            <p className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-300">
+            <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wa-11)]">
               {block.title}
             </p>
           )}
           {block.instructions && (
-            <p className="text-sm leading-relaxed text-white/75">{block.instructions}</p>
+            <p className="text-sm leading-relaxed text-[var(--wn-10)]">{block.instructions}</p>
           )}
-          {block.note && <p className="text-xs leading-relaxed text-white/50">{block.note}</p>}
+          {block.note && <p className="text-xs leading-relaxed text-[var(--wn-9)]">{block.note}</p>}
         </div>
       )}
 
@@ -582,33 +654,33 @@ const ExerciseBlock: React.FC<{
                 aria-expanded={shown}
                 className={`w-full rounded-xl border p-3 text-left transition ${
                   shown
-                    ? 'border-emerald-400/40 bg-emerald-400/[0.07]'
-                    : 'border-white/10 bg-white/[0.04] hover:bg-white/[0.07]'
+                    ? 'border-[var(--wa-5)] bg-[var(--wa-2)]'
+                    : 'border-[var(--wn-4)] bg-[var(--field-bg)] hover:bg-[var(--surface-hover)]'
                 }`}
               >
                 <span className="flex gap-3">
-                  <span className="mt-0.5 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/10 px-1.5 text-[0.7rem] font-bold tabular-nums text-white/70">
+                  <span className="mt-0.5 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border border-[var(--wn-4)] bg-[var(--card-bg)] px-1.5 text-[0.7rem] font-bold tabular-nums text-[var(--wn-10)]">
                     {question.id}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm leading-relaxed text-white/85 md:text-[0.95rem]">
+                    <span className="block text-sm leading-relaxed text-[var(--wn-11)] md:text-[0.95rem]">
                       {question.prompt}
                     </span>
                     {shown ? (
                       <span className="mt-2 block">
-                        <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-400/15 px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-emerald-300">
+                        <span className="inline-flex items-center gap-1.5 rounded-md bg-[var(--wa-3)] px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wa-12)]">
                           <Icon name="check" size={11} />
                           {copy.answer}
                           <span className="normal-case tracking-normal">{question.answer}</span>
                         </span>
                         {question.explanation && (
-                          <span className="mt-1.5 block text-xs leading-relaxed text-white/55">
+                          <span className="mt-1.5 block text-xs leading-relaxed text-[var(--wn-10)]">
                             {question.explanation}
                           </span>
                         )}
                       </span>
                     ) : (
-                      <span className="mt-1 block text-[0.65rem] uppercase tracking-wider text-white/35">
+                      <span className="mt-1 block text-[0.65rem] uppercase tracking-wider text-[var(--wn-9)]">
                         {copy.tapToReveal}
                       </span>
                     )}
@@ -629,29 +701,31 @@ const TranscriptBlock: React.FC<{ block: Extract<LessonBlock, { kind: 'transcrip
   const copy = useT('dashboard').teaching;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.045]">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-2.5">
-        <p className="text-[0.65rem] font-bold uppercase tracking-widest text-emerald-300">
+    <div className="overflow-hidden rounded-xl border border-[var(--wn-4)] bg-[var(--card-bg)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--wn-4)] bg-[var(--wn-2)] px-4 py-2.5">
+        <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[var(--wa-11)]">
           {block.title ?? copy.transcript}
         </p>
-        {block.source && <p className="text-[0.65rem] text-white/40">{block.source}</p>}
+        {block.source && <p className="text-[0.65rem] text-[var(--wn-9)]">{block.source}</p>}
       </div>
       <div className="max-h-[48vh] space-y-1.5 overflow-y-auto px-4 py-3">
-        {block.lines.map((line, lineIndex) =>
-          line.heading ? (
-            <p
-              key={lineIndex}
-              className="pt-2 text-[0.65rem] font-bold uppercase tracking-wider text-white/45 first:pt-0"
-            >
-              {line.heading}
-            </p>
-          ) : (
-            <p key={lineIndex} className="text-[0.82rem] leading-relaxed text-white/75">
-              {line.speaker && <span className="mr-2 font-bold text-emerald-300">{line.speaker}</span>}
-              {line.text}
-            </p>
-          ),
-        )}
+        {block.lines.map((line, lineIndex) => (
+          <div key={lineIndex} className={line.heading && lineIndex > 0 ? 'pt-2' : undefined}>
+            {line.heading && (
+              <p className="text-[0.65rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
+                {line.heading}
+              </p>
+            )}
+            {line.text && (
+              <p className="text-[0.82rem] leading-relaxed text-[var(--wn-11)]">
+                {line.speaker && (
+                  <span className="mr-2 font-bold text-[var(--wa-11)]">{line.speaker}</span>
+                )}
+                {line.text}
+              </p>
+            )}
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -667,6 +741,7 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
   const [downloading, setDownloading] = useState(false);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const slide = lesson.slides[index];
+  const unplacedTracks = slide.audio.filter((track) => !placedAudioIds(slide).includes(track.id));
 
   const go = useCallback(
     (step: number) => {
@@ -731,15 +806,15 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[80] flex flex-col bg-[#080d18] text-white"
+      className="fixed inset-0 z-[80] flex flex-col bg-[var(--page-bg)] text-[var(--wn-12)]"
       role="dialog"
       aria-modal="true"
       aria-label={lesson.title}
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 md:px-6">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--wn-4)] bg-[var(--card-bg)] px-4 py-3 md:px-6">
         <div className="min-w-0">
-          <p className="truncate text-sm font-bold">{lesson.title}</p>
-          <p className="truncate text-[0.7rem] text-white/50">
+          <p className="truncate text-sm font-bold text-[var(--wn-12)]">{lesson.title}</p>
+          <p className="truncate text-[0.7rem] text-[var(--wn-9)]">
             {lesson.subtitle} · {lesson.source} · {lesson.pages}
           </p>
         </div>
@@ -751,8 +826,8 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
               aria-pressed={answersOpen}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
                 answersOpen
-                  ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-200'
-                  : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'
+                  ? 'border-[var(--wa-5)] bg-[var(--wa-2)] text-[var(--wa-11)]'
+                  : 'border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-10)] hover:bg-[var(--surface-hover)]'
               }`}
             >
               {copy.answers}
@@ -763,8 +838,8 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
             onClick={() => setNotesOpen((open) => !open)}
             className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
               notesOpen
-                ? 'border-emerald-400/60 bg-emerald-400/15 text-emerald-200'
-                : 'border-white/15 bg-white/5 text-white/75 hover:bg-white/10'
+                ? 'border-[var(--wa-5)] bg-[var(--wa-2)] text-[var(--wa-11)]'
+                : 'border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-10)] hover:bg-[var(--surface-hover)]'
             }`}
           >
             {copy.notes}
@@ -772,7 +847,7 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/75 transition hover:bg-white/10"
+            className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)]"
           >
             {copy.fullscreen}
           </button>
@@ -780,14 +855,14 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
             type="button"
             onClick={() => void handleDownload()}
             disabled={downloading}
-            className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/75 transition hover:bg-white/10 disabled:opacity-50"
+            className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)] disabled:opacity-50"
           >
             {copy.download}
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/75 transition hover:bg-white/10"
+            className="inline-flex items-center gap-1 rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)]"
           >
             <Icon name="close" size={14} />
             {copy.exit}
@@ -795,32 +870,45 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,0.10),transparent_55%)] px-4 py-6 md:px-10 md:py-9">
+      <main className="min-h-0 flex-1 overflow-y-auto px-4 py-6 md:px-10 md:py-9">
         <article className="mx-auto w-full max-w-5xl">
           {slide.kicker && (
-            <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.22em] text-emerald-300">
+            <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.22em] text-[var(--wa-11)]">
               {slide.kicker}
             </p>
           )}
-          <h2 className="mt-2 text-2xl font-black leading-[1.12] md:text-4xl">{slide.title}</h2>
+          <h2 className="mt-2 text-2xl font-black leading-[1.12] text-[var(--wn-12)] md:text-4xl">
+            {slide.title}
+          </h2>
           {slide.lead && (
-            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/60 md:text-base">
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-[var(--wn-10)] md:text-base">
               {slide.lead}
             </p>
           )}
 
           <div className="mt-7 space-y-5">
             {slide.blocks.map((block, blockIndex) => (
-              <BlockView key={blockIndex} block={block} revealAnswers={answersOpen} />
+              <BlockView
+                key={blockIndex}
+                block={block}
+                revealAnswers={answersOpen}
+                tracks={slide.audio}
+                onPlayAudio={pauseOthers}
+              />
             ))}
           </div>
 
-          {slide.audio.length > 0 && (
+          {unplacedTracks.length > 0 && (
             <div className="mt-7 space-y-2">
-              <p className="text-[0.65rem] font-bold uppercase tracking-widest text-white/40">Audio</p>
-              {slide.audio.map((track) => (
-                <div key={track.id} className="rounded-xl border border-white/10 bg-white/5 p-3">
-                  <p className="mb-2 text-xs font-semibold text-white/70">{track.label}</p>
+              <p className="text-[0.65rem] font-bold uppercase tracking-widest text-[var(--wn-9)]">
+                {copy.audioLabel}
+              </p>
+              {unplacedTracks.map((track) => (
+                <div
+                  key={track.id}
+                  className="rounded-xl border border-[var(--wa-5)] bg-[var(--wa-2)] p-3"
+                >
+                  <p className="mb-2 text-xs font-semibold text-[var(--wn-11)]">{track.label}</p>
                   <audio
                     controls
                     preload="none"
@@ -834,8 +922,8 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
           )}
 
           {notesOpen && slide.notes && (
-            <div className="mt-6 rounded-r-xl border-l-4 border-emerald-300 bg-white/5 p-4 text-xs leading-relaxed text-white/65 md:text-sm">
-              <p className="mb-1 text-[0.65rem] font-bold uppercase tracking-widest text-emerald-300">
+            <div className="mt-6 rounded-r-xl border-l-4 border-[var(--wa-5)] bg-[var(--wa-2)] p-4 text-xs leading-relaxed text-[var(--wn-11)] md:text-sm">
+              <p className="mb-1 text-[0.65rem] font-bold uppercase tracking-widest text-[var(--wa-11)]">
                 {copy.notes}
               </p>
               {slide.notes}
@@ -843,17 +931,17 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
           )}
 
           {slide.pageLabel && (
-            <p className="mt-6 text-center text-[0.7rem] text-white/35">{slide.pageLabel}</p>
+            <p className="mt-6 text-center text-[0.7rem] text-[var(--wn-9)]">{slide.pageLabel}</p>
           )}
         </article>
       </main>
 
-      <footer className="flex items-center justify-between gap-3 border-t border-white/10 px-4 py-3 md:px-6">
+      <footer className="flex items-center justify-between gap-3 border-t border-[var(--wn-4)] bg-[var(--card-bg)] px-4 py-3 md:px-6">
         <button
           type="button"
           onClick={() => go(-1)}
           disabled={index === 0}
-          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/75 transition hover:bg-white/10 disabled:opacity-30"
+          className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)] disabled:opacity-30"
         >
           ←
         </button>
@@ -866,12 +954,12 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
                 onClick={() => setIndex(slideIndex)}
                 aria-label={`${slideIndex + 1}`}
                 className={`h-2 rounded-full transition-all ${
-                  slideIndex === index ? 'w-5 bg-emerald-300' : 'w-2 bg-white/20 hover:bg-white/40'
+                  slideIndex === index ? 'w-5 bg-[var(--wa-9)]' : 'w-2 bg-[var(--wn-5)] hover:bg-[var(--wn-6)]'
                 }`}
               />
             ))}
           </div>
-          <span className="shrink-0 text-[0.7rem] tabular-nums text-white/45">
+          <span className="shrink-0 text-[0.7rem] tabular-nums text-[var(--wn-9)]">
             {copy.slideOf(index + 1, lesson.slides.length)}
           </span>
         </div>
@@ -879,12 +967,14 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
           type="button"
           onClick={() => go(1)}
           disabled={index === lesson.slides.length - 1}
-          className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/75 transition hover:bg-white/10 disabled:opacity-30"
+          className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)] disabled:opacity-30"
         >
           →
         </button>
       </footer>
-      <p className="hidden pb-2 text-center text-[0.6rem] text-white/25 md:block">{copy.presentHint}</p>
+      <p className="hidden pb-2 text-center text-[0.6rem] text-[var(--wn-9)] md:block">
+        {copy.presentHint}
+      </p>
     </div>
   );
 };

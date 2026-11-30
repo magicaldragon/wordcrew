@@ -208,6 +208,8 @@ export const dashboard: Dictionary['dashboard'] = {
     answers: 'Đáp án',
     tapToReveal: 'Chạm để xem đáp án',
     transcript: 'Băng ghi âm',
+    goal: 'Mục tiêu hôm nay',
+    audioLabel: 'Âm thanh',
   },
 
   progress: {

@@ -207,6 +207,8 @@ export const dashboard = {
     answers: 'Answers',
     tapToReveal: 'Tap to check',
     transcript: 'Recording script',
+    goal: 'Today’s goal',
+    audioLabel: 'Audio',
   },
 
   progress: {

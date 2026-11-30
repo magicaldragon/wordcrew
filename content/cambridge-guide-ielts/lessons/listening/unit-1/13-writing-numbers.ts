@@ -30,7 +30,7 @@ const lesson: TeachingLesson = {
         },
         {
           kind: 'callout',
-          tone: 'example',
+          tone: 'goal',
           title: 'Today’s goal',
           body: 'Match the number to the fact in the question — not to the first number you hear.',
         },
@@ -87,6 +87,10 @@ const lesson: TeachingLesson = {
             { id: 'i', prompt: '31st / 33rd', answer: '31st' },
             { id: 'j', prompt: '22nd / 27th', answer: '27th' },
           ],
+        },
+        {
+          kind: 'audio',
+          trackIds: ['track-5'],
         },
         {
           kind: 'callout',
@@ -181,6 +185,91 @@ const lesson: TeachingLesson = {
           ],
         },
         {
+          kind: 'audio',
+          trackIds: ['track-6'],
+        },
+        {
+          kind: 'transcript',
+          title: 'Track 6 · full script',
+          source: 'Recording script · pages 333–334',
+          lines: [
+            {
+              heading: '1',
+              speaker: 'A',
+              text: 'I hope you’ve enjoyed your stay with us.',
+            },
+            {
+              speaker: 'B',
+              text: 'Yes, it was lovely, but I had to pay £95, which seems a bit expensive. Last time I stayed here, I only paid £80.',
+            },
+            {
+              speaker: 'A',
+              text: 'Yes, I’m sorry, madam. We had to increase our prices considerably this year. But that is actually a discounted price as you’re a regular guest. It would normally be £105.',
+            },
+            { speaker: 'B', text: 'Oh!' },
+            {
+              heading: '2',
+              text: 'Now, on Thursday, there will be a special class, which will be given by a wonderful local artist. As this isn’t included in your fees, you will need to pay for this on the day. We’ve kept the costs low, it’s only $10 for our regular students here. If you want to bring along anyone else who hasn’t studied with us before, the cost for them is $15. We charge them an extra $5 for the use of equipment, which old students have already paid for.',
+            },
+            {
+              heading: '3',
+              speaker: 'A',
+              text: 'Can you tell me how big the garage is? I just want to make sure our cars will fit.',
+            },
+            { speaker: 'B', text: 'Let me have a look. How big are your cars?' },
+            {
+              speaker: 'A',
+              text: 'Mine’s about 1.5 metres wide and my wife’s is almost the same.',
+            },
+            {
+              speaker: 'B',
+              text: 'Hmm, I don’t think it’s wide enough, I’m afraid. It says here that it’s 3.5 metres across, and you need at least a metre between the cars to be able to open the doors.',
+            },
+            {
+              speaker: 'A',
+              text: 'You’re right. What about the height? Mine’s a van I use for work and I carry a lot of equipment on top.',
+            },
+            {
+              speaker: 'B',
+              text: 'Let me see. It’s two and a half metres. Would that be tall enough?',
+            },
+            {
+              speaker: 'A',
+              text: 'Oh, not for my big ladders, no. I’d like three metres at least.',
+            },
+            {
+              heading: '4',
+              speaker: 'A',
+              text: 'I’m thinking of taking my children to the Gold Coast in the holidays. Can you tell me how much it would cost on the bus? I don’t want to drive all that way.',
+            },
+            {
+              speaker: 'B',
+              text: 'Right, you’d qualify for a family ticket, which is the cheapest way to do it. It’ll be $55 altogether, normally a child’s fare is $25 and an adult is $45.',
+            },
+            { speaker: 'A', text: 'Oh, that’s a good deal!' },
+            {
+              heading: '5',
+              speaker: 'A',
+              text: 'I’m trying to organise a party and I wondered if your hotel had a room we could use?',
+            },
+            {
+              speaker: 'B',
+              text: 'We do have several function rooms, what date did you have in mind for the party? I’ll just warn you we’re already fully booked for most of June, the first available date I have is 14 July.',
+            },
+            {
+              speaker: 'A',
+              text: 'Oh, that’s not a problem. It’s for my dad’s birthday, which isn’t until 1st August.',
+            },
+            { speaker: 'B', text: 'That’s a Tuesday.' },
+            {
+              speaker: 'A',
+              text: 'Yes, so I’d like to hold it at the end of July, on the Saturday before.',
+            },
+            { speaker: 'B', text: 'So, that’s the 29th?' },
+            { speaker: 'A', text: 'Yes, that’s right.' },
+          ],
+        },
+        {
           kind: 'callout',
           tone: 'tip',
           title: 'Write the unit',
@@ -244,6 +333,11 @@ const lesson: TeachingLesson = {
           ],
         },
         {
+          kind: 'audio',
+          trackIds: ['track-6b'],
+          caption: 'Same recording as Exercise 3.3 — listen for the numbers you rejected.',
+        },
+        {
           kind: 'callout',
           tone: 'remember',
           title: 'Distractor patterns',
@@ -305,150 +399,12 @@ const lesson: TeachingLesson = {
           ],
         },
         {
-          kind: 'callout',
-          tone: 'tip',
-          title: 'Read the numbers in the options first',
-          body: 'Underline them before the audio starts. Then you only have to decide which number belongs to which fact.',
+          kind: 'audio',
+          trackIds: ['track-7'],
         },
-      ],
-      notes:
-        'Play Track 7 once. For each item, ask which option is the distractor and which phrase rules it out.',
-      pageLabel: 'Page 17',
-      audio: [
-        {
-          id: 'track-7',
-          label: 'Track 7 · Choose A, B or C (1:32)',
-          src: track('Cam07.mp3'),
-        },
-      ],
-    },
-    {
-      id: 'script-6',
-      kicker: 'Recording script',
-      title: 'Track 6 · five recordings',
-      lead: 'Find the sentence that carries each answer — and the sentence that carries the trap.',
-      blocks: [
         {
           kind: 'transcript',
-          title: 'Track 6',
-          source: 'Recording script · page 333–334',
-          lines: [
-            {
-              heading: '1',
-              speaker: 'A',
-              text: 'I hope you’ve enjoyed your stay with us.',
-            },
-            {
-              speaker: 'B',
-              text: 'Yes, it was lovely, but I had to pay £95, which seems a bit expensive. Last time I stayed here, I only paid £80.',
-            },
-            {
-              speaker: 'A',
-              text: 'Yes, I’m sorry, madam. We had to increase our prices considerably this year. But that is actually a discounted price as you’re a regular guest. It would normally be £105.',
-            },
-            { speaker: 'B', text: 'Oh!' },
-            {
-              heading: '2',
-              text: 'Now, on Thursday, there will be a special class, which will be given by a wonderful local artist. As this isn’t included in your fees, you will need to pay for this on the day. We’ve kept the costs low, it’s only $10 for our regular students here. If you want to bring along anyone else who hasn’t studied with us before, the cost for them is $15. We charge them an extra $5 for the use of equipment, which old students have already paid for.',
-            },
-            {
-              heading: '3',
-              speaker: 'A',
-              text: 'Can you tell me how big the garage is? I just want to make sure our cars will fit.',
-            },
-            { speaker: 'B', text: 'Let me have a look. How big are your cars?' },
-            {
-              speaker: 'A',
-              text: 'Mine’s about 1.5 metres wide and my wife’s is almost the same.',
-            },
-            {
-              speaker: 'B',
-              text: 'Hmm, I don’t think it’s wide enough, I’m afraid. It says here that it’s 3.5 metres across, and you need at least a metre between the cars to be able to open the doors.',
-            },
-            {
-              speaker: 'A',
-              text: 'You’re right. What about the height? Mine’s a van I use for work and I carry a lot of equipment on top.',
-            },
-            {
-              speaker: 'B',
-              text: 'Let me see. It’s two and a half metres. Would that be tall enough?',
-            },
-            {
-              speaker: 'A',
-              text: 'Oh, not for my big ladders, no. I’d like three metres at least.',
-            },
-            {
-              heading: '4',
-              speaker: 'A',
-              text: 'I’m thinking of taking my children to the Gold Coast in the holidays. Can you tell me how much it would cost on the bus? I don’t want to drive all that way.',
-            },
-            {
-              speaker: 'B',
-              text: 'Right, you’d qualify for a family ticket, which is the cheapest way to do it. It’ll be $55 altogether, normally a child’s fare is $25 and an adult is $45.',
-            },
-            { speaker: 'A', text: 'Oh, that’s a good deal!' },
-          ],
-        },
-      ],
-      notes:
-        'Track 6 continues on the next slide. Read the transcript only after the exercise — otherwise students read instead of listen.',
-      pageLabel: 'Recording script · page 333',
-      audio: [],
-    },
-    {
-      id: 'script-6b',
-      kicker: 'Recording script',
-      title: 'Track 6 · item 5',
-      lead: 'Two dates, one decision.',
-      blocks: [
-        {
-          kind: 'transcript',
-          title: 'Track 6 · continued',
-          source: 'Recording script · page 334',
-          lines: [
-            {
-              heading: '5',
-              speaker: 'A',
-              text: 'I’m trying to organise a party and I wondered if your hotel had a room we could use?',
-            },
-            {
-              speaker: 'B',
-              text: 'We do have several function rooms, what date did you have in mind for the party? I’ll just warn you we’re already fully booked for most of June, the first available date I have is 14 July.',
-            },
-            {
-              speaker: 'A',
-              text: 'Oh, that’s not a problem. It’s for my dad’s birthday, which isn’t until 1st August.',
-            },
-            { speaker: 'B', text: 'That’s a Tuesday.' },
-            {
-              speaker: 'A',
-              text: 'Yes, so I’d like to hold it at the end of July, on the Saturday before.',
-            },
-            { speaker: 'B', text: 'So, that’s the 29th?' },
-            { speaker: 'A', text: 'Yes, that’s right.' },
-          ],
-        },
-        {
-          kind: 'callout',
-          tone: 'example',
-          title: 'Track 7 · four short talks',
-          body: 'The next slide holds the script for Exercise 3.5.',
-        },
-      ],
-      notes:
-        'Highlight “first available date” and “isn’t until”. Those two phrases decide between 14 July, 1 August and 29 July.',
-      pageLabel: 'Recording script · page 334',
-      audio: [],
-    },
-    {
-      id: 'script-7',
-      kicker: 'Recording script',
-      title: 'Track 7 · four short talks',
-      lead: 'Each talk is one or two sentences — the numbers do all the work.',
-      blocks: [
-        {
-          kind: 'transcript',
-          title: 'Track 7',
+          title: 'Track 7 · full script',
           source: 'Recording script · page 334',
           lines: [
             {
@@ -469,11 +425,23 @@ const lesson: TeachingLesson = {
             },
           ],
         },
+        {
+          kind: 'callout',
+          tone: 'tip',
+          title: 'Read the numbers in the options first',
+          body: 'Underline them before the audio starts. Then you only have to decide which number belongs to which fact.',
+        },
       ],
       notes:
-        'For item 3, stress “at least”: 470,000 is the minimum for Africa. Students who choose 690,000 have read the top of the range, not the minimum.',
-      pageLabel: 'Recording script · page 334',
-      audio: [],
+        'Play Track 7 once. For each item, ask which option is the distractor and which phrase rules it out.',
+      pageLabel: 'Page 17',
+      audio: [
+        {
+          id: 'track-7',
+          label: 'Track 7 · Choose A, B or C (1:32)',
+          src: track('Cam07.mp3'),
+        },
+      ],
     },
     {
       id: 'wrap',
