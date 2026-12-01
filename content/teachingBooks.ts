@@ -1,11 +1,12 @@
 import type { TeachingBook, TeachingLesson } from '../services/teachingMaterials';
 import { CAMBRIDGE_BOOK } from './cambridge-guide-ielts/book';
 import { GRAMMAR_BOOK } from './grammar-grade-9/book';
+import { HSG_BOOK } from './hsg-grade-9/book';
 
 type LessonModule = { default: TeachingLesson };
 
 /** Every coursebook shown in the teaching-materials library, in shelf order. */
-export const TEACHING_BOOKS: TeachingBook[] = [CAMBRIDGE_BOOK, GRAMMAR_BOOK];
+export const TEACHING_BOOKS: TeachingBook[] = [CAMBRIDGE_BOOK, GRAMMAR_BOOK, HSG_BOOK];
 
 /**
  * Decks are code-split per file: the library only loads the lesson the teacher
@@ -14,6 +15,7 @@ export const TEACHING_BOOKS: TeachingBook[] = [CAMBRIDGE_BOOK, GRAMMAR_BOOK];
 const lessonModules = import.meta.glob<LessonModule>([
   './cambridge-guide-ielts/lessons/**/*.ts',
   './grammar-grade-9/lessons/**/*.ts',
+  './hsg-grade-9/lessons/**/*.ts',
 ]);
 
 export const loadBookLesson = async (

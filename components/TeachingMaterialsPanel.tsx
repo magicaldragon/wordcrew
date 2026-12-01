@@ -59,7 +59,7 @@ interface TeachingMaterialsPanelProps {
   canCreate: boolean;
 }
 
-type SourceTone = 'emerald' | 'indigo' | 'neutral';
+type SourceTone = 'emerald' | 'indigo' | 'amber' | 'neutral';
 
 /** One lesson inside a document, before its deck is loaded. */
 interface LessonEntry {
@@ -487,12 +487,14 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
 const TONE_STRIP: Record<SourceTone, string> = {
   emerald: 'bg-[linear-gradient(90deg,#0f7a3a,#22c55e)]',
   indigo: 'bg-[linear-gradient(90deg,#3730a3,#6366f1)]',
+  amber: 'bg-[linear-gradient(90deg,#b45309,#f59e0b)]',
   neutral: 'bg-[linear-gradient(90deg,#475569,#94a3b8)]',
 };
 
 const TONE_BADGE: Record<SourceTone, string> = {
   emerald: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   indigo: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+  amber: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
   neutral: 'border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-10)]',
 };
 

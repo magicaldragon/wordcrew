@@ -215,7 +215,7 @@ export interface TeachingBook {
   subtitle: string;
   level: string;
   /** Accent of the library header; emerald when omitted. */
-  tone?: 'emerald' | 'indigo';
+  tone?: 'emerald' | 'indigo' | 'amber';
   skills: BookSkill[];
 }
 
