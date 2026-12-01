@@ -71,6 +71,12 @@ rules_version = '2';
 //     là nơi duy nhất một khách chưa đăng nhập dùng được); máy dùng chung không thể
 //     lộ danh sách từ của giáo viên trước cho người đăng nhập sau.
 //
+//   teachingProgress/{uid}                  tiến độ học liệu giảng dạy
+//     Cả kệ tiến độ nằm trong MỘT doc: lessons{ id → { slides[], answers{}, totals } }
+//     + updatedAt, nên mở tab chỉ tốn một lần đọc và shelf vẽ được màu "đã pass".
+//     Chỉ chủ tài khoản đọc/ghi; localStorage là cache offline và là nơi duy nhất
+//     một khách chưa đăng nhập giữ tiến độ.
+//
 // ⚠️ ADMIN: sửa danh sách trong adminEmails() bên dưới cho khớp ĐÚNG giá trị
 //    secret ADMIN_EMAILS của Cloudflare Worker. Firestore rules không đọc được
 //    biến môi trường của Worker, nên danh sách này phải được chép tay. Email
@@ -234,6 +240,25 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(['decks', 'updatedAt'])
         && request.resource.data.decks is list
         && request.resource.data.decks.size() <= 40
+        && request.resource.data.updatedAt is number;
+    }
+
+    // ── Tiến độ học liệu (Teaching materials → progress) ─────────────────
+
+    // Một document giữ tiến độ của mọi bài học trong tài khoản, nên shelf vẽ được
+    // progress bar và màu "đã pass" chỉ bằng một lần đọc.
+    match /teachingProgress/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidProgress();
+    }
+
+    // Như teacherDecks: rules không duyệt được từng giá trị của map (không có
+    // `list.all()`), nên chỉ kiểm phần vỏ. Slide id / drill key được lọc lại khi đọc
+    // (parseProgress trong services/teachingProgress.ts).
+    function isValidProgress() {
+      return request.resource.data.keys().hasOnly(['lessons', 'updatedAt'])
+        && request.resource.data.lessons is map
+        && request.resource.data.lessons.size() <= 500
         && request.resource.data.updatedAt is number;
     }
 

@@ -38,6 +38,7 @@ export type IconName =
   | 'trophy'
   | 'list'
   | 'plus'
+  | 'search'
   | 'globe'
   | 'copy';
 
@@ -222,6 +223,13 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <line x1="12" x2="12" y1="5" y2="19" />
       <line x1="5" x2="19" y1="12" y2="12" />
+    </>
+  ),
+  // Magnifier — the search field of the library shelf.
+  search: (
+    <>
+      <circle cx="11" cy="11" r="7" />
+      <line x1="16.5" x2="21" y1="16.5" y2="21" />
     </>
   ),
   globe: (

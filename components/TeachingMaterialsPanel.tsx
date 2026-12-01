@@ -2,8 +2,23 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom';
 import { Icon } from './Icon';
 import { confirmDialog, toast } from './Feedback';
+import { useAuth } from '../contexts/AuthContext';
 import { useT } from '../i18n/useT';
 import { downloadLessonHtml } from '../services/teachingExport';
+import {
+  cachedTeachingProgress,
+  drillQuestionKey,
+  lessonTotals,
+  loadTeachingProgress,
+  mergeTeachingProgress,
+  saveTeachingProgress,
+  summarizeLesson,
+  withDrillAnswer,
+  withLessonTotals,
+  withSlideSeen,
+  type LessonSummary,
+  type TeachingProgress,
+} from '../services/teachingProgress';
 import { extractPdfPages, fileToDataUrl, readPdfPageCount } from '../services/lessonBuilder';
 import { TEACHING_BOOKS, loadBookLesson } from '../content/teachingBooks';
 import {
@@ -29,12 +44,13 @@ import {
   type LessonAudio,
   type LessonBlock,
   type LessonSlide,
-  type TeachingBook,
   type TeachingLesson,
 } from '../services/teachingMaterials';
 
 const INPUT_CLASS =
   'w-full rounded-[var(--r-md)] border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-2 text-sm text-[var(--wn-12)] outline-none transition placeholder:text-[var(--wn-8)] focus:border-[var(--wa-5)] focus:ring-2 focus:ring-[var(--wa-4)]';
+
+const SELECT_CLASS = `${INPUT_CLASS} cursor-pointer`;
 
 const FIELD_LABEL = 'text-[0.7rem] font-semibold uppercase tracking-wider text-[var(--wn-9)]';
 
@@ -43,14 +59,115 @@ interface TeachingMaterialsPanelProps {
   canCreate: boolean;
 }
 
+type SourceTone = 'emerald' | 'indigo' | 'neutral';
+
+/** One lesson inside a document, before its deck is loaded. */
+interface LessonEntry {
+  key: string;
+  /** Stable id used as the progress key — equals `TeachingLesson.id`. */
+  lessonId: string;
+  title: string;
+  subtitle?: string;
+  /** Line above the title: the unit, or where a built deck came from. */
+  context: string;
+  level: string;
+  pages: string;
+  tone: SourceTone;
+  status: 'ready' | 'planned';
+  bookSlug?: string;
+  ref?: BookLessonRef;
+  /** Already-loaded deck, for lessons stored on this device. */
+  lesson?: TeachingLesson;
+}
+
+/** One tile of the shelf: a coursebook, or the lessons built on this device. */
+interface DocEntry {
+  key: string;
+  title: string;
+  subtitle?: string;
+  level: string;
+  tone: SourceTone;
+  ready: number;
+  planned: number;
+  lessons: LessonEntry[];
+  /** Lower-cased text the search box matches against. */
+  haystack: string;
+}
+
 export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ canCreate }) => {
   const copy = useT('dashboard').teaching;
+  const { user } = useAuth();
+  const owner = user?.uid ?? 'guest';
   const [stored, setStored] = useState<TeachingLesson[]>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+  const [levelFilter, setLevelFilter] = useState('all');
+  /** The document whose lesson grid is open; null shows the shelf. */
+  const [openDoc, setOpenDoc] = useState<string | null>(null);
   const [presenting, setPresenting] = useState<TeachingLesson | null>(null);
-  const [openingId, setOpeningId] = useState<string | null>(null);
+  const [openingKey, setOpeningKey] = useState<string | null>(null);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   const [building, setBuilding] = useState(false);
+
+  // ── Progress ─────────────────────────────────────────────────────────────
+  // The record is read once, painted from the cache, then written back on a debounce.
+  // Every edit is synchronous in memory; the account copy catches up in the background.
+  const [progress, setProgress] = useState<TeachingProgress>(() => cachedTeachingProgress(owner));
+  const progressRef = useRef(progress);
+  const ownerRef = useRef(owner);
+  ownerRef.current = owner;
+  const pendingRef = useRef<{ owner: string; progress: TeachingProgress } | null>(null);
+  const saveTimer = useRef<number | null>(null);
+
+  const flush = useCallback(() => {
+    if (saveTimer.current !== null) {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+    }
+    const pending = pendingRef.current;
+    pendingRef.current = null;
+    if (pending) void saveTeachingProgress(pending.owner, pending.progress);
+  }, []);
+
+  const queueSave = useCallback(() => {
+    pendingRef.current = { owner: ownerRef.current, progress: progressRef.current };
+    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = null;
+      const pending = pendingRef.current;
+      pendingRef.current = null;
+      if (pending) void saveTeachingProgress(pending.owner, pending.progress);
+    }, 2000);
+  }, []);
+
+  const commit = useCallback(
+    (next: TeachingProgress) => {
+      if (next === progressRef.current) return;
+      progressRef.current = next;
+      setProgress(next);
+      queueSave();
+    },
+    [queueSave],
+  );
+
+  useEffect(() => () => flush(), [flush]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const cached = cachedTeachingProgress(owner);
+    progressRef.current = cached;
+    setProgress(cached);
+    void loadTeachingProgress(owner).then((loaded) => {
+      if (cancelled) return;
+      // Work done while the read was in flight must survive the account answer.
+      const merged = mergeTeachingProgress(progressRef.current, loaded);
+      progressRef.current = merged;
+      setProgress(merged);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [owner]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,25 +182,127 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
     };
   }, []);
 
-  const openLesson = async (bookSlug: string, ref: BookLessonRef) => {
-    if (ref.status !== 'ready') return;
-    setOpeningId(ref.id);
-    try {
-      const lesson = await loadBookLesson(bookSlug, ref.file);
-      if (lesson) setPresenting(lesson);
-      else toast(copy.loadFailed, 'error');
-    } catch {
-      toast(copy.loadFailed, 'error');
-    } finally {
-      setOpeningId(null);
+  /** The shelf: one tile per coursebook, plus one for the decks built here. */
+  const docs = useMemo<DocEntry[]>(() => {
+    const books = TEACHING_BOOKS.map((book) => {
+      const lessons = book.skills.flatMap((skill) =>
+        skill.units.flatMap((unit) =>
+          unit.lessons.map<LessonEntry>((ref) => ({
+            key: `${book.slug}:${ref.id}`,
+            lessonId: ref.id,
+            title: ref.title,
+            subtitle: ref.subtitle,
+            context: unit.title === ref.title ? skill.title : `${skill.title} · ${unit.title}`,
+            level: book.level,
+            pages: ref.pages,
+            tone: book.tone ?? 'emerald',
+            status: ref.status,
+            bookSlug: book.slug,
+            ref,
+          })),
+        ),
+      );
+      return {
+        key: book.slug,
+        title: book.title,
+        subtitle: book.subtitle,
+        level: book.level,
+        tone: book.tone ?? ('emerald' as SourceTone),
+        ready: lessons.filter((entry) => entry.status === 'ready').length,
+        planned: lessons.filter((entry) => entry.status !== 'ready').length,
+        lessons,
+        haystack: [
+          book.title,
+          book.subtitle,
+          book.level,
+          ...lessons.map((entry) => `${entry.title} ${entry.subtitle ?? ''}`),
+        ]
+          .join(' ')
+          .toLowerCase(),
+      } satisfies DocEntry;
+    });
+
+    if (stored.length > 0) {
+      const lessons = stored.map<LessonEntry>((lesson) => ({
+        key: `stored:${lesson.id}`,
+        lessonId: lesson.id,
+        title: lesson.title,
+        subtitle: lesson.subtitle,
+        context: [lesson.level, lesson.pages ? copy.pageLabel(lesson.pages) : '']
+          .filter(Boolean)
+          .join(' · '),
+        level: lesson.level,
+        pages: lesson.pages,
+        tone: 'neutral',
+        status: 'ready',
+        lesson,
+      }));
+      books.unshift({
+        key: 'stored',
+        title: copy.yourLessonsTitle,
+        subtitle: copy.yourLessonsHint,
+        level: copy.yourLessonsLevel,
+        tone: 'neutral',
+        ready: lessons.length,
+        planned: 0,
+        lessons,
+        haystack: [copy.yourLessonsTitle, ...lessons.map((entry) => `${entry.title} ${entry.subtitle ?? ''}`)]
+          .join(' ')
+          .toLowerCase(),
+      });
     }
+
+    return books;
+  }, [stored, copy]);
+
+  const levels = useMemo(() => Array.from(new Set(docs.map((doc) => doc.level))), [docs]);
+
+  const visibleDocs = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    return docs.filter((doc) => {
+      if (levelFilter !== 'all' && doc.level !== levelFilter) return false;
+      return !needle || doc.haystack.includes(needle);
+    });
+  }, [docs, query, levelFilter]);
+
+  const narrowed = query.trim() !== '' || levelFilter !== 'all';
+  const resetFilters = () => {
+    setQuery('');
+    setLevelFilter('all');
   };
 
-  const downloadBookLesson = async (bookSlug: string, ref: BookLessonRef) => {
-    if (ref.status !== 'ready') return;
-    setDownloadingId(ref.id);
+  const activeDoc = openDoc ? docs.find((doc) => doc.key === openDoc) ?? null : null;
+
+  const openLesson = async (entry: LessonEntry) => {
+    if (entry.status !== 'ready') return;
+    let lesson = entry.lesson;
+    if (!lesson) {
+      if (!entry.bookSlug || !entry.ref) return;
+      setOpeningKey(entry.key);
+      try {
+        lesson = (await loadBookLesson(entry.bookSlug, entry.ref.file)) ?? undefined;
+      } catch {
+        lesson = undefined;
+      } finally {
+        setOpeningKey(null);
+      }
+      if (!lesson) {
+        toast(copy.loadFailed, 'error');
+        return;
+      }
+    }
+    // The deck is code-split, so this is the first moment its bank size is known.
+    commit(withLessonTotals(progressRef.current, lesson.id, lessonTotals(lesson)));
+    setPresenting(lesson);
+  };
+
+  const downloadEntry = async (entry: LessonEntry) => {
+    if (entry.status !== 'ready') return;
+    setDownloadingId(entry.key);
     try {
-      const lesson = await loadBookLesson(bookSlug, ref.file);
+      const lesson =
+        entry.lesson ??
+        (entry.bookSlug && entry.ref ? await loadBookLesson(entry.bookSlug, entry.ref.file) : null);
       if (!lesson) throw new Error('missing lesson');
       await downloadLessonHtml(lesson);
     } catch {
@@ -93,18 +312,9 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
     }
   };
 
-  const handleDownload = async (lesson: TeachingLesson) => {
-    setDownloadingId(lesson.id);
-    try {
-      await downloadLessonHtml(lesson);
-    } catch {
-      toast(copy.downloadFailed, 'error');
-    } finally {
-      setDownloadingId(null);
-    }
-  };
-
-  const handleDelete = async (lesson: TeachingLesson) => {
+  const deleteEntry = async (entry: LessonEntry) => {
+    const lesson = entry.lesson;
+    if (!lesson) return;
     const confirmed = await confirmDialog(copy.deleteAsk(lesson.title), {
       confirmLabel: copy.deleteLabel,
       destructive: true,
@@ -112,11 +322,12 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
     if (!confirmed) return;
     await deleteStoredLesson(lesson.id);
     setStored((current) => current.filter((item) => item.id !== lesson.id));
+    if (presenting?.id === lesson.id) setPresenting(null);
     toast(copy.deleted, 'success');
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="max-w-2xl text-sm leading-relaxed text-[var(--wn-10)]">{copy.libraryHint}</p>
         {canCreate && (
@@ -127,50 +338,141 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
         )}
       </div>
 
-      {loading ? (
-        <div className="wc-card flex items-center justify-center gap-3 p-10" role="status" aria-live="polite">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--wn-4)] border-t-electric-blue" />
-          <span className="text-sm text-[var(--wn-9)]">…</span>
-        </div>
+      {activeDoc ? (
+        <LessonShelf
+          doc={activeDoc}
+          progress={progress}
+          openingKey={openingKey}
+          downloadingId={downloadingId}
+          canDelete={canCreate}
+          onBack={() => setOpenDoc(null)}
+          onOpen={(entry) => void openLesson(entry)}
+          onDownload={(entry) => void downloadEntry(entry)}
+          onDelete={(entry) => void deleteEntry(entry)}
+        />
       ) : (
-        <div className="space-y-6">
-          {TEACHING_BOOKS.map((book) => (
-            <BookLibrary
-              key={book.id}
-              book={book}
-              openingId={openingId}
-              downloadingId={downloadingId}
-              onPresent={(ref) => void openLesson(book.slug, ref)}
-              onDownload={(ref) => void downloadBookLesson(book.slug, ref)}
-            />
-          ))}
-
-          {stored.length > 0 && (
-            <section className="space-y-3">
-              <h3 className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
-                {copy.yourLessons}
-              </h3>
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {stored.map((lesson) => (
-                  <LessonCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    downloading={downloadingId === lesson.id}
-                    canDelete={canCreate}
-                    onPresent={() => setPresenting(lesson)}
-                    onDownload={() => void handleDownload(lesson)}
-                    onDelete={() => void handleDelete(lesson)}
-                  />
-                ))}
+        <>
+          <div className="wc-card space-y-3 p-3 sm:p-4">
+            <div className="flex flex-col gap-2 md:flex-row md:items-center">
+              <div className="relative md:flex-1">
+                <label htmlFor="teachingSearch" className="sr-only">
+                  {copy.searchLabel}
+                </label>
+                <Icon
+                  name="search"
+                  size={16}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--wn-8)]"
+                />
+                <input
+                  id="teachingSearch"
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder={copy.searchPlaceholder}
+                  className={`${INPUT_CLASS} pl-9`}
+                />
               </div>
-            </section>
+
+              <div className="md:w-[15rem]">
+                <label htmlFor="teachingLevelFilter" className="sr-only">
+                  {copy.filterLevel}
+                </label>
+                <select
+                  id="teachingLevelFilter"
+                  value={levelFilter}
+                  onChange={(event) => setLevelFilter(event.target.value)}
+                  className={SELECT_CLASS}
+                >
+                  <option value="all">{copy.levelAll}</option>
+                  {levels.map((level) => (
+                    <option key={level} value={level}>
+                      {level}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--wn-9)]">
+              <p role="status" aria-live="polite">
+                {copy.results(visibleDocs.length, docs.length)}
+              </p>
+              {narrowed && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="font-semibold text-[var(--wa-10)] transition hover:underline"
+                >
+                  {copy.clearFilters}
+                </button>
+              )}
+            </div>
+          </div>
+
+          {loading ? (
+            <div
+              className="wc-card flex items-center justify-center gap-3 p-10"
+              role="status"
+              aria-live="polite"
+            >
+              <span className="h-5 w-5 animate-spin rounded-full border-2 border-[var(--wn-4)] border-t-electric-blue" />
+              <span className="text-sm text-[var(--wn-9)]">…</span>
+            </div>
+          ) : visibleDocs.length === 0 ? (
+            <div className="wc-card flex flex-col items-center gap-3 p-10 text-center">
+              <Icon name="list" size={22} className="text-[var(--wn-8)]" />
+              <p className="text-sm font-semibold text-[var(--wn-11)]">{copy.noResults}</p>
+              {narrowed && (
+                <button type="button" onClick={resetFilters} className="wc-btn wc-btn-secondary wc-btn-sm">
+                  {copy.clearFilters}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {visibleDocs.map((doc) => (
+                <DocTile
+                  key={doc.key}
+                  doc={doc}
+                  passed={
+                    doc.lessons.filter(
+                      (entry) =>
+                        entry.status === 'ready' &&
+                        summarizeLesson(progress.lessons[entry.lessonId]).passed,
+                    ).length
+                  }
+                  onOpen={() => setOpenDoc(doc.key)}
+                />
+              ))}
+            </div>
           )}
-        </div>
+
+          <p className="text-xs text-[var(--wn-9)]">{copy.emptyHint}</p>
+        </>
       )}
 
-      <p className="text-xs text-[var(--wn-9)]">{copy.emptyHint}</p>
-
-      {presenting && <Presenter lesson={presenting} onClose={() => setPresenting(null)} />}
+      {presenting && (
+        <Presenter
+          lesson={presenting}
+          onClose={() => {
+            setPresenting(null);
+            flush();
+          }}
+          onSlideSeen={(slideId) =>
+            commit(withSlideSeen(progressRef.current, presenting.id, slideId))
+          }
+          onDrillAnswer={(slideId, blockIndex, questionId, correct) =>
+            commit(
+              withDrillAnswer(
+                progressRef.current,
+                presenting.id,
+                drillQuestionKey(slideId, blockIndex, questionId),
+                correct,
+              ),
+            )
+          }
+        />
+      )}
       {building && (
         <LessonBuilder
           onClose={() => setBuilding(false)}
@@ -181,222 +483,348 @@ export const TeachingMaterialsPanel: React.FC<TeachingMaterialsPanelProps> = ({ 
   );
 };
 
-/** The whole coursebook, browsed by skill → unit → lesson. */
-const BOOK_TONES: Record<NonNullable<TeachingBook['tone']>, string> = {
-  emerald: 'bg-[linear-gradient(135deg,#0f7a3a,#082818)]',
-  indigo: 'bg-[linear-gradient(135deg,#3730a3,#151a4a)]',
+/** Accent of a tile, borrowed from the coursebook's tone. */
+const TONE_STRIP: Record<SourceTone, string> = {
+  emerald: 'bg-[linear-gradient(90deg,#0f7a3a,#22c55e)]',
+  indigo: 'bg-[linear-gradient(90deg,#3730a3,#6366f1)]',
+  neutral: 'bg-[linear-gradient(90deg,#475569,#94a3b8)]',
 };
 
-const BookLibrary: React.FC<{
-  book: TeachingBook;
-  openingId: string | null;
-  downloadingId: string | null;
-  onPresent: (ref: BookLessonRef) => void;
-  onDownload: (ref: BookLessonRef) => void;
-}> = ({ book, openingId, downloadingId, onPresent, onDownload }) => {
+const TONE_BADGE: Record<SourceTone, string> = {
+  emerald: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  indigo: 'border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+  neutral: 'border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-10)]',
+};
+
+/** Shelf tile: one coursebook (or the lessons built here) and its overall progress. */
+const DocTile: React.FC<{ doc: DocEntry; passed: number; onOpen: () => void }> = ({
+  doc,
+  passed,
+  onOpen,
+}) => {
   const copy = useT('dashboard').teaching;
-  const lessons = book.skills.flatMap((skill) => skill.units.flatMap((unit) => unit.lessons));
-  const ready = lessons.filter((lesson) => lesson.status === 'ready').length;
+  const percent = doc.ready === 0 ? 0 : Math.round((passed / doc.ready) * 100);
+  const complete = doc.ready > 0 && passed >= doc.ready;
 
   return (
-    <section className="wc-card overflow-hidden">
-      <header
-        className={`border-b border-[var(--wn-4)] px-5 py-4 text-white ${
-          BOOK_TONES[book.tone ?? 'emerald']
-        }`}
+    <article
+      className={`wc-card flex flex-col overflow-hidden transition-colors ${
+        complete ? 'border-emerald-500/45 hover:border-emerald-500/60' : 'hover:border-[var(--wa-5)]'
+      }`}
+    >
+      <span aria-hidden className={`h-1 shrink-0 ${TONE_STRIP[doc.tone]}`} />
+
+      <div className="flex items-center justify-between gap-2 px-4 pt-3">
+        <span
+          title={doc.level}
+          className={`min-w-0 truncate rounded-full border px-2.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider ${TONE_BADGE[doc.tone]}`}
+        >
+          {doc.level}
+        </span>
+        {doc.planned > 0 && (
+          <span className="shrink-0 text-[0.6rem] font-semibold uppercase tracking-wider text-[var(--wn-9)]">
+            {copy.plannedCount(doc.planned)}
+          </span>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`${copy.openBook}: ${doc.title}`}
+        className="group min-w-0 flex-1 px-4 pt-2 text-left"
       >
-        <div className="flex flex-wrap items-end justify-between gap-3">
+        <h3 className="line-clamp-2 text-base font-black leading-snug text-[var(--wn-12)] transition-colors group-hover:text-[var(--wa-10)]">
+          {doc.title}
+        </h3>
+        {doc.subtitle && (
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--wn-9)]">
+            {doc.subtitle}
+          </p>
+        )}
+      </button>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-2.5 text-[0.7rem] text-[var(--wn-9)]">
+        <span className="inline-flex items-center gap-1">
+          <Icon name="list" size={12} />
+          {copy.lessonsCount(doc.ready)}
+        </span>
+        {complete && (
+          <span className="inline-flex items-center gap-1 font-semibold text-emerald-600 dark:text-emerald-400">
+            <Icon name="check" size={12} />
+            {copy.allPassed}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-auto space-y-1.5 px-4 pb-3 pt-3">
+        <div className="flex items-center justify-between text-[0.65rem] text-[var(--wn-9)]">
+          <span>{copy.lessonsPassed(passed, doc.ready)}</span>
+          <span className="tabular-nums">{percent}%</span>
+        </div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--wn-3)]">
+          <div
+            className={`h-full rounded-full transition-[width] duration-300 ${
+              complete ? 'bg-emerald-500' : 'bg-[var(--wa-8)]'
+            }`}
+            style={{ width: `${percent}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="border-t border-[var(--wn-4)] px-3 py-2.5">
+        <button type="button" onClick={onOpen} className="wc-btn wc-btn-secondary wc-btn-sm w-full">
+          {copy.openBook}
+          <Icon name="arrowRight" size={14} />
+        </button>
+      </div>
+    </article>
+  );
+};
+
+/** The lesson grid of one document, reached by tapping a shelf tile. */
+const LessonShelf: React.FC<{
+  doc: DocEntry;
+  progress: TeachingProgress;
+  openingKey: string | null;
+  downloadingId: string | null;
+  canDelete: boolean;
+  onBack: () => void;
+  onOpen: (entry: LessonEntry) => void;
+  onDownload: (entry: LessonEntry) => void;
+  onDelete: (entry: LessonEntry) => void;
+}> = ({
+  doc,
+  progress,
+  openingKey,
+  downloadingId,
+  canDelete,
+  onBack,
+  onOpen,
+  onDownload,
+  onDelete,
+}) => {
+  const copy = useT('dashboard').teaching;
+  const ready = doc.lessons.filter((entry) => entry.status === 'ready');
+  const passed = ready.filter(
+    (entry) => summarizeLesson(progress.lessons[entry.lessonId]).passed,
+  ).length;
+  const percent = ready.length === 0 ? 0 : Math.round((passed / ready.length) * 100);
+  const complete = ready.length > 0 && passed >= ready.length;
+
+  return (
+    <section className="space-y-4">
+      <div className="wc-card flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={onBack}
+            className="wc-btn wc-btn-secondary wc-btn-sm shrink-0"
+          >
+            <Icon name="arrowLeft" size={14} />
+            {copy.allMaterials}
+          </button>
           <div className="min-w-0">
-            <p className="text-[0.6rem] font-bold uppercase tracking-[0.2em] text-white/70">
-              {copy.bookLibrary}
+            <p className="truncate text-[0.65rem] font-bold uppercase tracking-[0.18em] text-[var(--wa-10)]">
+              {doc.level}
             </p>
-            <h2 className="mt-1 text-lg font-black leading-tight">{book.title}</h2>
-            <p className="mt-0.5 text-xs text-white/70">{book.subtitle}</p>
-          </div>
-          <div className="text-right">
-            <p className="text-[0.7rem] font-semibold text-white/80">
-              {copy.readyOf(ready, lessons.length)}
-            </p>
-            <p className="text-[0.65rem] text-white/55">{book.level}</p>
+            <h3 className="truncate text-base font-black leading-tight text-[var(--wn-12)]">
+              {doc.title}
+            </h3>
           </div>
         </div>
-      </header>
-
-      <div className="space-y-4 p-4">
-        {book.skills.map((skill) => (
-          <div key={skill.id} className="rounded-xl border border-[var(--wn-4)]">
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--wn-4)] px-4 py-2.5">
-              <h3 className="text-sm font-bold text-[var(--wn-12)]">{skill.title}</h3>
-              <span className="text-[0.7rem] text-[var(--wn-9)]">
-                {copy.pagesRange(skill.pages)}
-              </span>
-            </div>
-
-            {skill.units.length === 0 ? (
-              <p className="px-4 py-3 text-xs text-[var(--wn-9)]">{copy.notDigitised}</p>
-            ) : (
-              <div className="divide-y divide-[var(--wn-4)]">
-                {skill.units.map((unit) => (
-                  <div key={unit.id} className="px-4 py-3">
-                    <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
-                      {unit.title}
-                      {unit.pages ? ` · ${unit.pages}` : ''}
-                    </p>
-                    <ul className="mt-2 space-y-2">
-                      {unit.lessons.map((ref) => (
-                        <li
-                          key={ref.id}
-                          className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-2"
-                        >
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold text-[var(--wn-12)]">
-                              {ref.title}
-                            </p>
-                            <p className="truncate text-[0.7rem] text-[var(--wn-9)]">
-                              {ref.subtitle ? `${ref.subtitle} · ` : ''}
-                              {copy.pageLabel(ref.pages)}
-                            </p>
-                          </div>
-
-                          {ref.status === 'ready' ? (
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => onPresent(ref)}
-                                disabled={openingId === ref.id}
-                                className="wc-btn wc-btn-primary wc-btn-sm"
-                              >
-                                <Icon name="play" size={13} />
-                                {openingId === ref.id ? copy.loading : copy.present}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onDownload(ref)}
-                                disabled={downloadingId === ref.id}
-                                title={copy.downloadTitle}
-                                aria-label={copy.downloadTitle}
-                                className="wc-btn wc-btn-secondary wc-btn-sm"
-                              >
-                                <Icon name="save" size={13} />
-                              </button>
-                            </div>
-                          ) : (
-                            <span className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
-                              {copy.planned}
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            )}
+        <div className="flex items-center gap-3 sm:w-64">
+          <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--wn-3)]">
+            <div
+              className={`h-full rounded-full transition-[width] duration-300 ${
+                complete ? 'bg-emerald-500' : 'bg-[var(--wa-8)]'
+              }`}
+              style={{ width: `${percent}%` }}
+            />
           </div>
+          <span className="shrink-0 text-xs font-bold tabular-nums text-[var(--wn-9)]">
+            {copy.lessonsPassed(passed, ready.length)}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {doc.lessons.map((entry) => (
+          <LessonTile
+            key={entry.key}
+            entry={entry}
+            summary={summarizeLesson(progress.lessons[entry.lessonId])}
+            opening={openingKey === entry.key}
+            downloading={downloadingId === entry.key}
+            canDelete={canDelete && Boolean(entry.lesson)}
+            onOpen={() => onOpen(entry)}
+            onDownload={() => onDownload(entry)}
+            onDelete={() => onDelete(entry)}
+          />
         ))}
       </div>
     </section>
   );
 };
 
-const LessonCard: React.FC<{
-  lesson: TeachingLesson;
+/** One lesson: progress bar, pass colour, and the way into the deck. */
+const LessonTile: React.FC<{
+  entry: LessonEntry;
+  summary: LessonSummary;
+  opening: boolean;
   downloading: boolean;
   canDelete: boolean;
-  onPresent: () => void;
+  onOpen: () => void;
   onDownload: () => void;
   onDelete: () => void;
-}> = ({ lesson, downloading, canDelete, onPresent, onDownload, onDelete }) => {
+}> = ({ entry, summary, opening, downloading, canDelete, onOpen, onDownload, onDelete }) => {
   const copy = useT('dashboard').teaching;
-  const firstSlide = lesson.slides[0];
+  const locked = entry.status !== 'ready';
+  const passed = summary.passed;
 
   return (
-    <article className="wc-card flex flex-col overflow-hidden">
-      <div className="relative h-36 shrink-0 overflow-hidden bg-[linear-gradient(135deg,#0f7a3a,#082818)]">
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-20"
-          style={{
-            backgroundImage: 'radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)',
-            backgroundSize: '16px 16px',
-          }}
-        />
-        <div className="relative flex h-full flex-col justify-between p-4 text-white">
-          <div className="flex items-start justify-between gap-2">
-            <span className="rounded-full bg-black/25 px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wider">
-              {lesson.builtIn ? copy.readyMade : copy.yourLesson}
-            </span>
-            <Icon name="type" size={18} className="text-white/60" />
-          </div>
-          <div className="min-w-0">
-            {firstSlide?.kicker && (
-              <p className="truncate text-[0.6rem] font-bold uppercase tracking-[0.18em] text-white/70">
-                {firstSlide.kicker}
-              </p>
-            )}
-            <p className="mt-0.5 line-clamp-2 text-[0.95rem] font-black leading-snug">
-              {firstSlide?.title ?? lesson.title}
-            </p>
-          </div>
-        </div>
+    <article
+      className={`wc-card flex flex-col overflow-hidden transition-colors ${
+        locked
+          ? 'opacity-70'
+          : passed
+            ? 'border-emerald-500/50 bg-emerald-500/[0.045] hover:border-emerald-500/70'
+            : 'hover:border-[var(--wa-5)]'
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`h-1 shrink-0 ${
+          passed ? 'bg-[linear-gradient(90deg,#047857,#34d399)]' : TONE_STRIP[entry.tone]
+        }`}
+      />
+
+      <div className="flex items-center justify-between gap-2 px-4 pt-3">
+        <span className="min-w-0 truncate text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--wn-9)]">
+          {entry.context}
+        </span>
+        {locked ? (
+          <span className="shrink-0 text-[0.6rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
+            {copy.planned}
+          </span>
+        ) : passed ? (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+            <Icon name="check" size={11} />
+            {copy.passedBadge}
+          </span>
+        ) : (
+          <span className="shrink-0 text-[0.6rem] font-bold tabular-nums text-[var(--wn-9)]">
+            {summary.known ? `${summary.percent}%` : ''}
+          </span>
+        )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <div className="min-w-0">
-          <p className="truncate text-[0.65rem] font-semibold uppercase tracking-wider text-[var(--wn-9)]">
-            {lesson.source} · {lesson.level} · {lesson.pages}
+      <button
+        type="button"
+        onClick={onOpen}
+        disabled={locked || opening}
+        aria-label={locked ? undefined : `${copy.openLesson}: ${entry.title}`}
+        className="group min-w-0 flex-1 px-4 pt-2 text-left disabled:cursor-default"
+      >
+        <h3
+          className={`line-clamp-2 text-sm font-bold leading-snug text-[var(--wn-12)] ${
+            locked ? '' : 'transition-colors group-hover:text-[var(--wa-10)]'
+          }`}
+        >
+          {entry.title}
+        </h3>
+        {entry.subtitle && (
+          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--wn-9)]">
+            {entry.subtitle}
           </p>
-          <h3 className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-[var(--wn-12)]">
-            {lesson.title}
-          </h3>
-          {lesson.subtitle && (
-            <p className="mt-0.5 truncate text-xs text-[var(--wn-9)]">{lesson.subtitle}</p>
-          )}
-        </div>
+        )}
+      </button>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.7rem] text-[var(--wn-9)]">
-          <span className="inline-flex items-center gap-1">
-            <Icon name="list" size={12} />
-            {copy.slidesCount(lessonSlideCount(lesson))}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Icon name="volume" size={12} />
-            {copy.audioCount(lessonAudioCount(lesson))}
-          </span>
-          {lesson.duration && <span>{lesson.duration}</span>}
-        </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-3 pt-2.5 text-[0.7rem] text-[var(--wn-9)]">
+        {entry.lesson ? (
+          <>
+            <span className="inline-flex items-center gap-1">
+              <Icon name="list" size={12} />
+              {copy.slidesCount(lessonSlideCount(entry.lesson))}
+            </span>
+            <span className="inline-flex items-center gap-1">
+              <Icon name="volume" size={12} />
+              {copy.audioCount(lessonAudioCount(entry.lesson))}
+            </span>
+            {entry.lesson.duration && <span>{entry.lesson.duration}</span>}
+          </>
+        ) : (
+          <>
+            <span>{entry.level}</span>
+            <span>{copy.pageLabel(entry.pages)}</span>
+          </>
+        )}
+      </div>
 
-        <div className="mt-auto flex items-center gap-2 pt-1">
-          <button type="button" onClick={onPresent} className="wc-btn wc-btn-primary wc-btn-sm flex-1">
-            <Icon name="play" size={14} />
-            {copy.present}
-          </button>
-          <button
-            type="button"
-            onClick={onDownload}
-            disabled={downloading}
-            title={copy.downloadTitle}
-            aria-label={copy.downloadTitle}
-            className="wc-btn wc-btn-secondary wc-btn-sm"
-          >
-            <Icon name="save" size={14} />
-          </button>
-          {canDelete && (
+      <div className="px-4 pb-3">
+        <div className="h-1.5 overflow-hidden rounded-full bg-[var(--wn-3)]">
+          <div
+            className={`h-full rounded-full transition-[width] duration-300 ${
+              passed ? 'bg-emerald-500' : 'bg-[var(--wa-8)]'
+            }`}
+            style={{ width: `${summary.percent}%` }}
+          />
+        </div>
+        <p className="mt-1 text-[0.65rem] text-[var(--wn-9)]">
+          {locked
+            ? copy.planned
+            : passed
+              ? copy.passedHint
+              : summary.known
+                ? copy.progressPercent(summary.percent)
+                : copy.notStarted}
+        </p>
+      </div>
+
+      <div className="mt-auto flex items-center gap-2 border-t border-[var(--wn-4)] px-3 py-2.5">
+        {locked ? (
+          <span className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
+            {copy.planned}
+          </span>
+        ) : (
+          <>
             <button
               type="button"
-              onClick={onDelete}
-              title={copy.delete}
-              aria-label={copy.delete}
-              className="wc-btn wc-btn-secondary wc-btn-sm text-[var(--danger)]"
+              onClick={onOpen}
+              disabled={opening}
+              className="wc-btn wc-btn-secondary wc-btn-sm flex-1"
             >
-              <Icon name="ban" size={14} />
+              <Icon name="play" size={13} />
+              {opening ? copy.loading : copy.openLesson}
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              onClick={onDownload}
+              disabled={downloading}
+              title={copy.downloadTitle}
+              aria-label={copy.downloadTitle}
+              className="wc-btn wc-btn-secondary wc-btn-sm"
+            >
+              <Icon name="save" size={14} />
+            </button>
+            {canDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                title={copy.delete}
+                aria-label={copy.delete}
+                className="wc-btn wc-btn-secondary wc-btn-sm text-[var(--danger)]"
+              >
+                <Icon name="ban" size={13} />
+              </button>
+            )}
+          </>
+        )}
       </div>
     </article>
   );
 };
+
 
 // ── Native slide blocks ──────────────────────────────────────────────────────
 
@@ -420,10 +848,18 @@ const CALLOUT_TONES = {
 
 const BlockView: React.FC<{
   block: LessonBlock;
+  slideId: string;
+  blockIndex: number;
   revealAnswers: boolean;
   tracks: LessonAudio[];
   onPlayAudio: (element: HTMLAudioElement) => void;
-}> = ({ block, revealAnswers, tracks, onPlayAudio }) => {
+  onDrillAnswer?: (
+    slideId: string,
+    blockIndex: number,
+    questionId: string,
+    correct: boolean,
+  ) => void;
+}> = ({ block, slideId, blockIndex, revealAnswers, tracks, onPlayAudio, onDrillAnswer }) => {
   const copy = useT('dashboard').teaching;
 
   if (block.kind === 'bullets') {
@@ -583,7 +1019,15 @@ const BlockView: React.FC<{
   }
 
   if (block.kind === 'drill') {
-    return <DrillBlock block={block} revealAnswers={revealAnswers} />;
+    return (
+      <DrillBlock
+        block={block}
+        slideId={slideId}
+        blockIndex={blockIndex}
+        revealAnswers={revealAnswers}
+        onAnswer={onDrillAnswer}
+      />
+    );
   }
 
   if (block.kind === 'steps') {
@@ -1020,8 +1464,16 @@ const DRILL_TEXT_SCALE = [
  */
 const DrillBlock: React.FC<{
   block: Extract<LessonBlock, { kind: 'drill' }>;
+  slideId: string;
+  blockIndex: number;
   revealAnswers: boolean;
-}> = ({ block, revealAnswers }) => {
+  onAnswer?: (
+    slideId: string,
+    blockIndex: number,
+    questionId: string,
+    correct: boolean,
+  ) => void;
+}> = ({ block, slideId, blockIndex, revealAnswers, onAnswer }) => {
   const copy = useT('dashboard').teaching;
   const [sets, setSets] = useState<DrillQuestion[][]>(() =>
     buildDrillSets(block.questions, block.size),
@@ -1061,7 +1513,9 @@ const DrillBlock: React.FC<{
 
   const checkCurrent = () => {
     if (!question || !isDrillAnswered(question, response)) return;
+    const correct = isDrillResponseCorrect(question, response);
     setChecked((current) => ({ ...current, [question.id]: true }));
+    onAnswer?.(slideId, blockIndex, question.id, correct);
   };
 
   const openSet = (target: number) => {
@@ -1712,7 +2166,19 @@ const ScriptModal: React.FC<{
 
 // ── Presenter ────────────────────────────────────────────────────────────────
 
-const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ lesson, onClose }) => {
+const Presenter: React.FC<{
+  lesson: TeachingLesson;
+  onClose: () => void;
+  /** Fired when a slide is shown — the "covered the lesson" half of a pass. */
+  onSlideSeen?: (slideId: string) => void;
+  /** Fired when a drill item is checked, with whether the answer was right. */
+  onDrillAnswer?: (
+    slideId: string,
+    blockIndex: number,
+    questionId: string,
+    correct: boolean,
+  ) => void;
+}> = ({ lesson, onClose, onSlideSeen, onDrillAnswer }) => {
   const copy = useT('dashboard').teaching;
   const [index, setIndex] = useState(0);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -1744,6 +2210,14 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
       : [];
   const transcripts = ownScripts.length > 0 ? ownScripts : borrowedScripts;
   const hasScript = transcripts.length > 0 && Boolean(scriptTrack);
+
+  // The callback keeps a new identity on every parent render (progress updates), so it
+  // is read from a ref: the effect fires once per slide, not once per saved answer.
+  const seenRef = useRef(onSlideSeen);
+  seenRef.current = onSlideSeen;
+  useEffect(() => {
+    seenRef.current?.(slide.id);
+  }, [slide.id]);
 
   const go = useCallback(
     (step: number) => {
@@ -1924,9 +2398,12 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
               <BlockView
                 key={blockIndex}
                 block={block}
+                slideId={slide.id}
+                blockIndex={blockIndex}
                 revealAnswers={answersOpen}
                 tracks={slide.audio}
                 onPlayAudio={pauseOthers}
+                onDrillAnswer={onDrillAnswer}
               />
             ))}
           </div>
