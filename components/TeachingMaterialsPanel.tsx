@@ -19,6 +19,7 @@ import {
   makeId,
   placedAudioIds,
   saveStoredLesson,
+  shuffle,
   slideBullets,
   withSlideBullets,
   type BookLessonRef,
@@ -1014,8 +1015,8 @@ const DRILL_TEXT_SCALE = [
 
 /**
  * A practice bank served one question per screen, ten per set and three sets per
- * bank. Every set is checked item by item, and “New set” rebuilds all three so
- * neither the questions nor their order repeat.
+ * bank. Every set is checked item by item; “Reset” clears the current set and
+ * reshuffles its questions for another attempt.
  */
 const DrillBlock: React.FC<{
   block: Extract<LessonBlock, { kind: 'drill' }>;
@@ -1079,16 +1080,14 @@ const DrillBlock: React.FC<{
     else setSummary(true);
   };
 
-  const rebuild = () => {
-    setSets(buildDrillSets(block.questions, block.size));
-    setSetIndex(0);
-    setQuestionIndex(0);
-    setResponses({});
-    setChecked({});
-    setSummary(false);
-  };
-
-  const retrySet = () => {
+  /**
+   * Clears the answers of the current set and shuffles its questions, so the
+   * same ten items come back in a different order instead of a fresh draw.
+   */
+  const reset = () => {
+    setSets((current) =>
+      current.map((items, index) => (index === setIndex ? shuffle(items) : items)),
+    );
     setResponses((current) => {
       const next = { ...current };
       currentSet.forEach((item) => delete next[item.id]);
@@ -1206,9 +1205,9 @@ const DrillBlock: React.FC<{
           >
             A+
           </button>
-          <button type="button" onClick={rebuild} className="wc-btn wc-btn-secondary wc-btn-sm">
+          <button type="button" onClick={reset} className="wc-btn wc-btn-secondary wc-btn-sm">
             <Icon name="shuffle" size={14} />
-            {copy.drillNew}
+            {copy.drillReset}
           </button>
         </div>
       </div>
@@ -1253,7 +1252,7 @@ const DrillBlock: React.FC<{
             >
               {copy.drillBackToSet}
             </button>
-            <button type="button" onClick={retrySet} className="wc-btn wc-btn-secondary wc-btn-sm">
+            <button type="button" onClick={reset} className="wc-btn wc-btn-secondary wc-btn-sm">
               {copy.drillRetry}
             </button>
             {setIndex < sets.length - 1 && (
@@ -1970,45 +1969,58 @@ const Presenter: React.FC<{ lesson: TeachingLesson; onClose: () => void }> = ({ 
         </article>
       </main>
 
-      <footer className="flex items-center justify-between gap-3 border-t border-[var(--wn-4)] bg-[var(--card-bg)] px-4 py-3 md:px-6">
-        <button
-          type="button"
-          onClick={() => go(-1)}
-          disabled={index === 0}
-          className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)] disabled:opacity-30"
-        >
-          ←
-        </button>
-        <div className="flex min-w-0 flex-1 items-center justify-center gap-3">
-          <div className="flex max-w-full flex-wrap items-center justify-center gap-1.5">
-            {lesson.slides.map((item, slideIndex) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setIndex(slideIndex)}
-                aria-label={`${slideIndex + 1}`}
-                className={`h-2 rounded-full transition-all ${
-                  slideIndex === index ? 'w-5 bg-[var(--wa-9)]' : 'w-2 bg-[var(--wn-5)] hover:bg-[var(--wn-6)]'
-                }`}
-              />
-            ))}
+      <footer className="border-t border-[var(--wn-4)] bg-[var(--card-bg)] px-4 pb-2 pt-2.5 md:px-6">
+        <div className="mx-auto flex w-full max-w-5xl items-center gap-3 md:gap-4">
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            disabled={index === 0}
+            aria-label={copy.slidePrev}
+            title={copy.slidePrev}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)] disabled:opacity-30 md:h-12 md:w-12"
+          >
+            <Icon name="arrowLeft" size={18} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1" role="tablist" aria-label={copy.slidesLabel}>
+              {lesson.slides.map((item, slideIndex) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={slideIndex === index}
+                  aria-label={copy.slideN(slideIndex + 1)}
+                  title={item.title}
+                  onClick={() => setIndex(slideIndex)}
+                  className={`h-2 flex-1 rounded-full transition-all ${
+                    slideIndex === index
+                      ? 'bg-[var(--wa-9)]'
+                      : 'bg-[var(--wn-5)] hover:bg-[var(--wn-6)]'
+                  }`}
+                />
+              ))}
+            </div>
+            <div className="mt-1.5 flex items-center justify-between gap-3">
+              <span className="shrink-0 text-[0.7rem] font-semibold tabular-nums text-[var(--wn-10)] md:text-sm">
+                {copy.slideOf(index + 1, lesson.slides.length)}
+              </span>
+              <span className="hidden truncate text-[0.65rem] text-[var(--wn-9)] md:block">
+                {copy.presentHint}
+              </span>
+            </div>
           </div>
-          <span className="shrink-0 text-[0.7rem] tabular-nums text-[var(--wn-9)]">
-            {copy.slideOf(index + 1, lesson.slides.length)}
-          </span>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            disabled={index === lesson.slides.length - 1}
+            aria-label={copy.slideNext}
+            title={copy.slideNext}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)] disabled:opacity-30 md:h-12 md:w-12"
+          >
+            <Icon name="arrowRight" size={18} />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => go(1)}
-          disabled={index === lesson.slides.length - 1}
-          className="rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--wn-10)] transition hover:bg-[var(--surface-hover)] disabled:opacity-30"
-        >
-          →
-        </button>
       </footer>
-      <p className="hidden pb-2 text-center text-[0.6rem] text-[var(--wn-9)] md:block">
-        {copy.presentHint}
-      </p>
 
       {scriptOpen && hasScript && scriptTrack && (
         <ScriptModal

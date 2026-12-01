@@ -265,7 +265,7 @@ export const withSlideBullets = (slide: LessonSlide, items: string[]): LessonSli
 
 // ── Randomised drills ────────────────────────────────────────────────────────
 
-const shuffle = <T>(items: T[]): T[] => {
+export const shuffle = <T>(items: T[]): T[] => {
   const copy = [...items];
   for (let index = copy.length - 1; index > 0; index -= 1) {
     const swap = Math.floor(Math.random() * (index + 1));

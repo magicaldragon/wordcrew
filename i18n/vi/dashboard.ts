@@ -193,6 +193,8 @@ export const dashboard: Dictionary['dashboard'] = {
     fullscreen: 'Toàn màn hình',
     exit: 'Thoát',
     slideOf: (current: number, total: number) => `Trang ${current} / ${total}`,
+    slidePrev: 'Trang trước',
+    slideNext: 'Trang sau',
     close: 'Đóng',
 
     bookLibrary: 'Thư viện giáo trình',
@@ -217,7 +219,7 @@ export const dashboard: Dictionary['dashboard'] = {
     drillMeta: (perSet: number, sets: number, bank: number) =>
       `${perSet} câu mỗi bộ · ${sets} bộ · ngân hàng ${bank} câu`,
     drillProgress: (checked: number, total: number) => `Đã kiểm tra ${checked}/${total}`,
-    drillNew: 'Bộ câu mới',
+    drillReset: 'Reset',
     drillRetry: 'Làm lại bộ này',
     drillScore: (correct: number, total: number) => `${correct}/${total} câu đúng`,
     drillGreat: 'Xuất sắc — bạn đã làm chủ chuyên đề này.',
@@ -226,7 +228,7 @@ export const dashboard: Dictionary['dashboard'] = {
     drillAnswer: 'Đáp án đúng',
     drillPlaceholder: 'Nhập câu trả lời…',
     drillUnanswered: (count: number) => `Còn ${count} câu chưa kiểm tra.`,
-    drillRandomHint: 'Bấm “Bộ câu mới” để xáo lại cả ba bộ.',
+    drillRandomHint: 'Bấm “Reset” để xoá tiến độ và xáo lại thứ tự câu trong bộ hiện tại.',
     drillLevels: {
       remember: 'Nhận biết',
       understand: 'Thông hiểu',

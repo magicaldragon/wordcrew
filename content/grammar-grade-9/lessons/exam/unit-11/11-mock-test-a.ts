@@ -48,7 +48,7 @@ const lesson: TeachingLesson = {
       id: 'drill-core',
       kicker: 'Luyện tập 1 · Cơ bản',
       title: '30 câu cơ bản — 3 bộ, mỗi bộ 10 câu',
-      lead: 'Mỗi bộ trộn đủ bốn mức nhận thức và bốn dạng bài: trắc nghiệm, điền từ, sắp xếp từ và nối cặp. Bấm “Bộ câu mới” để xáo lại cả ba bộ.',
+      lead: 'Mỗi bộ trộn đủ bốn mức nhận thức và bốn dạng bài: trắc nghiệm, điền từ, sắp xếp từ và nối cặp. Nút “Reset” xoá tiến độ và xáo lại thứ tự câu trong bộ đang làm.',
       blocks: [
         {
           kind: 'drill',
@@ -352,7 +352,7 @@ const lesson: TeachingLesson = {
         },
       ],
       notes:
-        'Học sinh làm lần lượt ba bộ 10 câu; sau mỗi bộ bấm “Bộ câu mới” để gặp câu khác. Nhắc các em đọc dấu hiệu thời gian trước khi chọn đáp án.',
+        'Học sinh làm lần lượt ba bộ 10 câu; hết một bộ thì chuyển tab bộ tiếp theo. Nhắc các em đọc dấu hiệu thời gian trước khi chọn đáp án.',
       pageLabel: 'Bài 11 · Luyện tập 1',
       audio: [],
     },
@@ -702,7 +702,7 @@ const lesson: TeachingLesson = {
         },
       ],
       notes:
-        'Khuyến khích học sinh làm lại đề với “Bộ câu mới” sau 2–3 ngày. Mục tiêu là nhận diện dấu hiệu nhanh, không học thuộc đáp án.',
+        'Khuyến khích học sinh làm lại đề sau 2–3 ngày, mỗi lần chọn một bộ khác. Mục tiêu là nhận diện dấu hiệu nhanh, không học thuộc đáp án.',
       pageLabel: 'Đề 1 · Trang cuối',
       audio: [],
     },

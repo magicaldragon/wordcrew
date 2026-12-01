@@ -192,6 +192,8 @@ export const dashboard = {
     fullscreen: 'Fullscreen',
     exit: 'Exit',
     slideOf: (current: number, total: number) => `Slide ${current} of ${total}`,
+    slidePrev: 'Previous slide',
+    slideNext: 'Next slide',
     close: 'Close',
 
     bookLibrary: 'Coursebook library',
@@ -216,7 +218,7 @@ export const dashboard = {
     drillMeta: (perSet: number, sets: number, bank: number) =>
       `${perSet} questions per set · ${sets} sets · ${bank} in the bank`,
     drillProgress: (checked: number, total: number) => `${checked}/${total} checked`,
-    drillNew: 'New set',
+    drillReset: 'Reset',
     drillRetry: 'Redo this set',
     drillScore: (correct: number, total: number) => `${correct}/${total} correct`,
     drillGreat: 'Excellent — you have mastered this topic.',
@@ -225,7 +227,7 @@ export const dashboard = {
     drillAnswer: 'Correct answer',
     drillPlaceholder: 'Type your answer…',
     drillUnanswered: (count: number) => `${count} item(s) not checked yet.`,
-    drillRandomHint: '“New set” reshuffles all three sets.',
+    drillRandomHint: 'Press “Reset” to clear your progress and reshuffle the current set.',
     drillLevels: {
       remember: 'Remember',
       understand: 'Understand',

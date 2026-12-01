@@ -131,7 +131,7 @@ const lesson: TeachingLesson = {
       id: 'drill-core',
       kicker: 'Luyện tập 1 · Cơ bản',
       title: '30 câu cơ bản — 3 bộ, mỗi bộ 10 câu',
-      lead: 'Mỗi bộ trộn đủ bốn mức nhận thức và bốn dạng bài: trắc nghiệm, điền từ, sắp xếp từ và nối cặp. Bấm “Bộ câu mới” để xáo lại cả ba bộ.',
+      lead: 'Mỗi bộ trộn đủ bốn mức nhận thức và bốn dạng bài: trắc nghiệm, điền từ, sắp xếp từ và nối cặp. Nút “Reset” xoá tiến độ và xáo lại thứ tự câu trong bộ đang làm.',
       blocks: [
         {
           kind: 'drill',
