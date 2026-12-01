@@ -37,24 +37,56 @@ export type DrillLevel = 'remember' | 'understand' | 'apply' | 'analyze';
 
 export const DRILL_LEVELS: DrillLevel[] = ['remember', 'understand', 'apply', 'analyze'];
 
-/** One turn of the ladder is served per attempt — never the whole bank. */
-export const DRILL_MAX_QUESTIONS = 10;
+/**
+ * A bank of 30 items is served as three short sets, so one sitting stays under
+ * ten minutes and the student can stop between sets.
+ */
+export const DRILL_SET_SIZE = 10;
+
+/** How a drill item is answered; inferred from its payload when omitted. */
+export type DrillKind = 'choice' | 'fill' | 'order' | 'match';
+
+/** One left/right pair of a drag-and-drop matching item. */
+export interface DrillPair {
+  /** The stem shown in the left column, e.g. a sentence with a gap. */
+  left: string;
+  /** The chip dragged into that row's slot. */
+  right: string;
+}
 
 /**
- * An item in a randomised practice bank. `options` makes it multiple choice;
- * without options the student types the answer and `accept` lists the spellings
- * that count as correct.
+ * An item in a practice bank.
+ *
+ * - `choice` — pick one `options` entry.
+ * - `fill` — type the missing word.
+ * - `order` — drag `tokens` into a sentence; `answer` is the finished sentence.
+ * - `match` — drag each `right` chip into the slot beside its `left`.
  */
 export interface DrillQuestion {
   id: string;
   level: DrillLevel;
+  kind?: DrillKind;
   prompt: string;
   options?: string[];
-  /** The exact option for a choice item, or the model answer for a written one. */
+  /** Word chips of an `order` item, in the order they are displayed. */
+  tokens?: string[];
+  /** Pairs of a `match` item; the chips are shuffled in the UI. */
+  pairs?: DrillPair[];
+  /** The chosen option, the typed word, or the finished sentence. */
   answer: string;
   /** Additional accepted answers, e.g. contractions or a second word order. */
   accept?: string[];
   explanation?: string;
+}
+
+/** What a student has done with one item, kept per question id. */
+export interface DrillResponse {
+  /** Answer of a choice or fill item. */
+  text?: string;
+  /** Token indexes of an `order` item, in the chosen order. */
+  order?: number[];
+  /** Match slots keyed by pair index. */
+  slots?: Record<string, string>;
 }
 
 export interface TranscriptLine {
@@ -99,13 +131,15 @@ export type LessonBlock =
     }
   | {
       /**
-       * Randomised practice: a stratified subset of `questions` is served on
-       * every attempt, so the same exercise never repeats itself.
+       * Practice bank served one question at a time, ten per set, so the same
+       * exercise never repeats itself.
        */
       kind: 'drill';
       title?: string;
       instructions?: string;
-      /** Questions per attempt; defaults to 10 and is always capped at 10. */
+      /** Difficulty band shown above the bank. */
+      tier?: 'basic' | 'advanced';
+      /** Questions per set; defaults to DRILL_SET_SIZE. */
       size?: number;
       questions: DrillQuestion[];
     }
@@ -240,63 +274,19 @@ const shuffle = <T>(items: T[]): T[] => {
   return copy;
 };
 
-/** Basics lead, but every level of the ladder is represented in one attempt. */
-const LEVEL_WEIGHTS: Record<DrillLevel, number> = {
-  remember: 3,
-  understand: 3,
-  apply: 2,
-  analyze: 2,
-};
+const isEmptyResponse = (response?: DrillResponse): boolean =>
+  !response ||
+  ((response.text ?? '').trim() === '' &&
+    (response.order ?? []).length === 0 &&
+    Object.keys(response.slots ?? {}).length === 0);
 
-export const drillSetSize = (questions: DrillQuestion[], size?: number): number =>
-  Math.min(Math.max(1, size ?? DRILL_MAX_QUESTIONS), DRILL_MAX_QUESTIONS, questions.length);
-
-/**
- * Picks one attempt out of the bank: quota per Bloom level, then a shuffle, so
- * two students (or two attempts) see a different paper of the same exercise.
- */
-export const pickDrillQuestions = (
-  bank: DrillQuestion[],
-  size?: number,
-): DrillQuestion[] => {
-  const limit = drillSetSize(bank, size);
-  if (limit === 0) return [];
-
-  const pools = DRILL_LEVELS.map((level) => ({
-    level,
-    items: shuffle(bank.filter((question) => question.level === level)),
-  })).filter((pool) => pool.items.length > 0);
-
-  if (pools.length === 1) return pools[0].items.slice(0, limit);
-
-  const totalWeight = pools.reduce((sum, pool) => sum + LEVEL_WEIGHTS[pool.level], 0);
-  const quotas = pools.map((pool) => ({
-    pool,
-    exact: (limit * LEVEL_WEIGHTS[pool.level]) / totalWeight,
-  }));
-  const counts = quotas.map(({ pool, exact }) =>
-    Math.min(pool.items.length, Math.floor(exact)),
-  );
-
-  let assigned = counts.reduce((sum, count) => sum + count, 0);
-  const order = quotas
-    .map(({ exact }, index) => ({ index, fraction: exact - Math.floor(exact) }))
-    .sort((a, b) => b.fraction - a.fraction);
-
-  while (assigned < limit) {
-    let progressed = false;
-    for (const { index } of order) {
-      if (assigned >= limit) break;
-      if (counts[index] < pools[index].items.length) {
-        counts[index] += 1;
-        assigned += 1;
-        progressed = true;
-      }
-    }
-    if (!progressed) break;
-  }
-
-  return shuffle(pools.flatMap((pool, index) => pool.items.slice(0, counts[index])));
+/** Resolves the interaction of an item, so old banks keep working untouched. */
+export const drillKind = (question: DrillQuestion): DrillKind => {
+  if (question.kind) return question.kind;
+  if (question.pairs && question.pairs.length > 0) return 'match';
+  if (question.tokens && question.tokens.length > 1) return 'order';
+  if (question.options && question.options.length > 0) return 'choice';
+  return 'fill';
 };
 
 const normalizeDrillText = (value: string): string =>
@@ -312,6 +302,70 @@ export const isDrillAnswerCorrect = (question: DrillQuestion, value: string): bo
   [question.answer, ...(question.accept ?? [])]
     .map(normalizeDrillText)
     .includes(normalizeDrillText(value));
+
+/** True once the item has an answer complete enough to be checked. */
+export const isDrillAnswered = (question: DrillQuestion, response?: DrillResponse): boolean => {
+  if (isEmptyResponse(response)) return false;
+  const kind = drillKind(question);
+  if (kind === 'order') return (response?.order ?? []).length === (question.tokens ?? []).length;
+  if (kind === 'match')
+    return Object.keys(response?.slots ?? {}).length === (question.pairs ?? []).length;
+  return (response?.text ?? '').trim() !== '';
+};
+
+/** Grades one item, whatever its interaction. */
+export const isDrillResponseCorrect = (
+  question: DrillQuestion,
+  response?: DrillResponse,
+): boolean => {
+  if (!response) return false;
+  const kind = drillKind(question);
+  if (kind === 'match') {
+    return (question.pairs ?? []).every(
+      (pair, index) => response.slots?.[String(index)] === pair.right,
+    );
+  }
+  if (kind === 'order') {
+    const tokens = response.order ?? [];
+    if (tokens.length !== (question.tokens ?? []).length || tokens.length === 0) return false;
+    const sentence = tokens.map((index) => question.tokens?.[index] ?? '').join(' ');
+    return normalizeDrillText(sentence) === normalizeDrillText(question.answer);
+  }
+  return isDrillAnswerCorrect(question, response.text ?? '');
+};
+
+/**
+ * Splits a bank into sets of ten, level-balanced: one item of every ladder rung
+ * per round, so no set is all recall or all analysis. Callers rebuild the sets
+ * on every new attempt, which reshuffles both the sets and the order inside.
+ */
+export const buildDrillSets = (
+  bank: DrillQuestion[],
+  size: number = DRILL_SET_SIZE,
+): DrillQuestion[][] => {
+  if (bank.length === 0) return [];
+  const perSet = Math.max(1, Math.floor(size));
+  const pools = DRILL_LEVELS.map((level) => shuffle(bank.filter((item) => item.level === level)));
+  const sequence: DrillQuestion[] = [];
+
+  while (sequence.length < bank.length) {
+    let added = false;
+    for (const pool of pools) {
+      const next = pool.shift();
+      if (next) {
+        sequence.push(next);
+        added = true;
+      }
+    }
+    if (!added) break;
+  }
+
+  const sets: DrillQuestion[][] = [];
+  for (let start = 0; start < sequence.length; start += perSet) {
+    sets.push(sequence.slice(start, start + perSet));
+  }
+  return sets;
+};
 
 // ── Device storage for lessons built inside the portal ───────────────────────
 

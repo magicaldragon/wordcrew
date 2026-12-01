@@ -8,13 +8,15 @@ import { extractPdfPages, fileToDataUrl, readPdfPageCount } from '../services/le
 import { TEACHING_BOOKS, loadBookLesson } from '../content/teachingBooks';
 import {
   DRILL_LEVELS,
+  buildDrillSets,
   deleteStoredLesson,
-  isDrillAnswerCorrect,
+  drillKind,
+  isDrillAnswered,
+  isDrillResponseCorrect,
   lessonAudioCount,
   lessonSlideCount,
   listStoredLessons,
   makeId,
-  pickDrillQuestions,
   placedAudioIds,
   saveStoredLesson,
   slideBullets,
@@ -22,6 +24,7 @@ import {
   type BookLessonRef,
   type DrillLevel,
   type DrillQuestion,
+  type DrillResponse,
   type LessonAudio,
   type LessonBlock,
   type LessonSlide,
@@ -754,192 +757,478 @@ const DRILL_LEVEL_STYLES: Record<DrillLevel, string> = {
   analyze: 'border-rose-400/50 bg-rose-400/10 text-rose-700 dark:text-rose-300',
 };
 
+const DRILL_CHIP =
+  'inline-flex min-h-[40px] items-center rounded-lg border px-2.5 py-1 text-[0.82rem] font-medium leading-snug transition disabled:cursor-default';
+
+const DRILL_CHIP_TONES = {
+  pool: 'border-[var(--wn-4)] bg-[var(--card-bg)] text-[var(--wn-11)] hover:bg-[var(--surface-hover)]',
+  picked: 'border-[var(--wa-6)] bg-[var(--wa-2)] text-[var(--wa-12)]',
+  placed: 'border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-10)] hover:bg-[var(--surface-hover)]',
+  right:
+    'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+  wrong: 'border-rose-500/60 bg-rose-500/10 text-rose-700 dark:text-rose-300',
+} as const;
+
+/** A draggable word chip shared by the ordering and matching items. */
+const DrillChip: React.FC<{
+  label: string;
+  tone?: keyof typeof DRILL_CHIP_TONES;
+  disabled?: boolean;
+  draggable?: boolean;
+  onClick?: () => void;
+  onDragStart?: (event: React.DragEvent<HTMLButtonElement>) => void;
+}> = ({ label, tone = 'pool', disabled, draggable, onClick, onDragStart }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    disabled={disabled}
+    draggable={draggable}
+    onDragStart={onDragStart}
+    className={`${DRILL_CHIP} ${DRILL_CHIP_TONES[tone]}`}
+  >
+    {label}
+  </button>
+);
+
+/** Drag the tokens into a sentence; tapping a placed token puts it back. */
+const DrillOrder: React.FC<{
+  question: DrillQuestion;
+  order: number[];
+  locked: boolean;
+  onChange: (order: number[]) => void;
+}> = ({ question, order, locked, onChange }) => {
+  const copy = useT('dashboard').teaching;
+  const tokens = question.tokens ?? [];
+  const placed = new Set(order);
+  const pool = tokens
+    .map((token, index) => ({ token, index }))
+    .filter((item) => !placed.has(item.index));
+
+  const append = (index: number) => {
+    if (locked || placed.has(index)) return;
+    onChange([...order, index]);
+  };
+
+  const dropToken = (event: React.DragEvent<HTMLDivElement>) => {
+    if (locked) return;
+    event.preventDefault();
+    const index = Number(event.dataTransfer.getData('text/plain'));
+    if (Number.isInteger(index) && index >= 0 && index < tokens.length) append(index);
+  };
+
+  return (
+    <div className="mt-3 space-y-2.5">
+      <p className="text-[0.7rem] text-[var(--wn-9)]">{copy.drillOrderHint}</p>
+      <div
+        onDragOver={(event) => {
+          if (!locked) event.preventDefault();
+        }}
+        onDrop={dropToken}
+        className="flex min-h-[56px] flex-wrap items-center gap-1.5 rounded-xl border border-dashed border-[var(--wn-5)] bg-[var(--field-bg)] p-2"
+      >
+        {order.length === 0 ? (
+          <span className="px-1 text-xs text-[var(--wn-8)]">{copy.drillOrderSlot}</span>
+        ) : (
+          order.map((tokenIndex, position) => (
+            <DrillChip
+              key={`${tokenIndex}-${position}`}
+              label={tokens[tokenIndex] ?? ''}
+              tone="placed"
+              disabled={locked}
+              onClick={() => {
+                if (locked) return;
+                onChange(order.filter((_, at) => at !== position));
+              }}
+            />
+          ))
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        {pool.map((item) => (
+          <DrillChip
+            key={item.index}
+            label={item.token}
+            disabled={locked}
+            draggable={!locked}
+            onClick={() => append(item.index)}
+            onDragStart={(event) => event.dataTransfer.setData('text/plain', String(item.index))}
+          />
+        ))}
+        {!locked && order.length > 0 && (
+          <button
+            type="button"
+            onClick={() => onChange([])}
+            className="ml-1 text-[0.7rem] font-semibold text-[var(--wa-11)] underline"
+          >
+            {copy.drillOrderReset}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/** Drag each right-hand chip into the slot beside its stem. */
+const DrillMatch: React.FC<{
+  question: DrillQuestion;
+  slots: Record<string, string>;
+  locked: boolean;
+  checked: boolean;
+  onChange: (slots: Record<string, string>) => void;
+}> = ({ question, slots, locked, checked, onChange }) => {
+  const copy = useT('dashboard').teaching;
+  const [selected, setSelected] = useState<string | null>(null);
+  const pairs = question.pairs ?? [];
+  const [pool] = useState(() => {
+    const rights = pairs.map((pair) => pair.right);
+    for (let index = rights.length - 1; index > 0; index -= 1) {
+      const swap = Math.floor(Math.random() * (index + 1));
+      [rights[index], rights[swap]] = [rights[swap], rights[index]];
+    }
+    return rights;
+  });
+
+  const used = new Set(Object.values(slots));
+  const remaining = pool.filter((right) => !used.has(right));
+
+  const place = (slotIndex: number, value: string) => {
+    if (locked || !value) return;
+    const next: Record<string, string> = {};
+    Object.entries(slots).forEach(([key, item]) => {
+      if (item !== value) next[key] = item;
+    });
+    next[String(slotIndex)] = value;
+    onChange(next);
+    setSelected(null);
+  };
+
+  return (
+    <div className="mt-3 space-y-2.5">
+      <p className="text-[0.7rem] text-[var(--wn-9)]">{copy.drillMatchHint}</p>
+      <div className="space-y-1.5">
+        {pairs.map((pair, index) => {
+          const value = slots[String(index)];
+          const rowTone =
+            checked && value
+              ? value === pair.right
+                ? 'border-emerald-500/60 bg-emerald-500/[0.06]'
+                : 'border-rose-500/50 bg-rose-500/[0.05]'
+              : 'border-[var(--wn-4)] bg-[var(--field-bg)]';
+          return (
+            <div
+              key={index}
+              className={`flex flex-col gap-1.5 rounded-xl border p-2.5 sm:flex-row sm:items-center sm:justify-between ${rowTone}`}
+            >
+              <p className="text-[0.85rem] leading-relaxed text-[var(--wn-11)]">{pair.left}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (locked) return;
+                  if (value) {
+                    const next = { ...slots };
+                    delete next[String(index)];
+                    onChange(next);
+                  } else if (selected) {
+                    place(index, selected);
+                  }
+                }}
+                onDragOver={(event) => {
+                  if (!locked) event.preventDefault();
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  place(index, event.dataTransfer.getData('text/plain'));
+                }}
+                disabled={locked}
+                className={`flex min-h-[44px] min-w-[140px] shrink-0 items-center justify-center rounded-lg border px-2.5 text-[0.82rem] font-semibold transition ${
+                  value
+                    ? 'border-[var(--wa-6)] bg-[var(--wa-2)] text-[var(--wa-12)]'
+                    : 'border-dashed border-[var(--wn-5)] bg-[var(--card-bg)] text-[var(--wn-8)]'
+                } disabled:cursor-default`}
+              >
+                {value ?? selected ?? copy.drillMatchEmpty}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      {remaining.length > 0 && (
+        <div className="space-y-1.5">
+          <p className="text-[0.65rem] font-bold uppercase tracking-wider text-[var(--wn-9)]">
+            {copy.drillMatchPool}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {remaining.map((right) => (
+              <DrillChip
+                key={right}
+                label={right}
+                tone={selected === right ? 'picked' : 'pool'}
+                disabled={locked}
+                draggable={!locked}
+                onClick={() => setSelected(selected === right ? null : right)}
+                onDragStart={(event) => event.dataTransfer.setData('text/plain', right)}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+/** The answer key of an item, phrased for its interaction. */
+const DrillAnswer: React.FC<{ question: DrillQuestion }> = ({ question }) => {
+  const copy = useT('dashboard').teaching;
+  if (drillKind(question) === 'match') {
+    return (
+      <div className="space-y-1">
+        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+          {copy.drillAnswer}
+        </p>
+        <ul className="space-y-0.5 text-xs leading-relaxed text-[var(--wn-10)]">
+          {(question.pairs ?? []).map((pair, index) => (
+            <li key={index}>
+              {pair.left} → <strong className="font-semibold">{pair.right}</strong>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+  return (
+    <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+      {copy.drillAnswer}: {question.answer}
+    </p>
+  );
+};
+
 /**
- * A randomised drill. Every attempt serves a fresh, level-balanced paper out of
- * the bank, so a class can redo the same exercise without memorising it.
+ * Presentation size of the question text. The default is already large enough
+ * for a laptop; the two extra steps are for projecting onto a classroom TV.
+ */
+const DRILL_TEXT_SCALE = [
+  { prompt: 'text-[1rem] md:text-lg', option: 'text-[0.85rem]' },
+  { prompt: 'text-lg md:text-xl', option: 'text-[0.95rem]' },
+  { prompt: 'text-xl md:text-2xl', option: 'text-base' },
+] as const;
+
+/**
+ * A practice bank served one question per screen, ten per set and three sets per
+ * bank. Every set is checked item by item, and “New set” rebuilds all three so
+ * neither the questions nor their order repeat.
  */
 const DrillBlock: React.FC<{
   block: Extract<LessonBlock, { kind: 'drill' }>;
   revealAnswers: boolean;
 }> = ({ block, revealAnswers }) => {
   const copy = useT('dashboard').teaching;
-  const [questions, setQuestions] = useState<DrillQuestion[]>(() =>
-    pickDrillQuestions(block.questions, block.size),
+  const [sets, setSets] = useState<DrillQuestion[][]>(() =>
+    buildDrillSets(block.questions, block.size),
   );
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [checked, setChecked] = useState(false);
+  const [setIndex, setSetIndex] = useState(0);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [responses, setResponses] = useState<Record<string, DrillResponse>>({});
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
+  const [summary, setSummary] = useState(false);
+  const [view, setView] = useState<'one' | 'all'>('one');
+  const [zoom, setZoom] = useState(1);
 
-  const total = questions.length;
-  const answered = questions.filter((question) => (answers[question.id] ?? '').trim() !== '').length;
-  const correct = questions.filter((question) =>
-    isDrillAnswerCorrect(question, answers[question.id] ?? ''),
+  const currentSet = sets[setIndex] ?? [];
+  const question = currentSet[questionIndex];
+  const response = question ? responses[question.id] : undefined;
+  const isChecked = question ? Boolean(checked[question.id]) : false;
+  const show = Boolean(revealAnswers || isChecked);
+  const checkedCount = currentSet.filter((item) => checked[item.id]).length;
+  const correctCount = currentSet.filter(
+    (item) => checked[item.id] && isDrillResponseCorrect(item, responses[item.id]),
   ).length;
   const breakdown = DRILL_LEVELS.map((level) => ({
     level,
-    total: questions.filter((question) => question.level === level).length,
-    correct: questions.filter(
-      (question) =>
-        question.level === level && isDrillAnswerCorrect(question, answers[question.id] ?? ''),
+    total: currentSet.filter((item) => item.level === level).length,
+    correct: currentSet.filter(
+      (item) => item.level === level && checked[item.id] && isDrillResponseCorrect(item, responses[item.id]),
     ).length,
   })).filter((row) => row.total > 0);
-  const ratio = total === 0 ? 0 : correct / total;
+  const ratio = currentSet.length === 0 ? 0 : correctCount / currentSet.length;
   const verdict = ratio >= 0.9 ? copy.drillGreat : ratio >= 0.6 ? copy.drillOkay : copy.drillLow;
+  const scale = DRILL_TEXT_SCALE[zoom];
 
-  const pick = (question: DrillQuestion, value: string) => {
-    if (checked) return;
-    setAnswers((current) => ({ ...current, [question.id]: value }));
+  const write = (next: DrillResponse) => {
+    if (!question || show) return;
+    setResponses((current) => ({ ...current, [question.id]: next }));
   };
 
-  const startNewSet = () => {
-    setQuestions(pickDrillQuestions(block.questions, block.size));
-    setAnswers({});
-    setChecked(false);
+  const checkCurrent = () => {
+    if (!question || !isDrillAnswered(question, response)) return;
+    setChecked((current) => ({ ...current, [question.id]: true }));
   };
 
-  const retry = () => {
-    setAnswers({});
-    setChecked(false);
+  const openSet = (target: number) => {
+    setSetIndex(target);
+    setQuestionIndex(0);
+    setSummary(false);
+  };
+
+  const goToQuestion = (next: number) => {
+    setSummary(false);
+    setQuestionIndex(Math.min(Math.max(0, next), Math.max(0, currentSet.length - 1)));
+  };
+
+  const goNext = () => {
+    if (questionIndex < currentSet.length - 1) goToQuestion(questionIndex + 1);
+    else setSummary(true);
+  };
+
+  const rebuild = () => {
+    setSets(buildDrillSets(block.questions, block.size));
+    setSetIndex(0);
+    setQuestionIndex(0);
+    setResponses({});
+    setChecked({});
+    setSummary(false);
+  };
+
+  const retrySet = () => {
+    setResponses((current) => {
+      const next = { ...current };
+      currentSet.forEach((item) => delete next[item.id]);
+      return next;
+    });
+    setChecked((current) => {
+      const next = { ...current };
+      currentSet.forEach((item) => delete next[item.id]);
+      return next;
+    });
+    setQuestionIndex(0);
+    setSummary(false);
   };
 
   return (
     <div className="space-y-3 rounded-2xl border border-[var(--wn-4)] bg-[var(--card-bg)] p-4 md:p-5">
       <div className="space-y-1.5">
-        {block.title && (
-          <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wa-11)]">
-            {block.title}
-          </p>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {block.tier && (
+            <span
+              className={`rounded-full border px-2.5 py-1 text-[0.65rem] font-bold uppercase tracking-wider ${
+                block.tier === 'basic'
+                  ? 'border-sky-400/50 bg-sky-400/10 text-sky-700 dark:text-sky-300'
+                  : 'border-rose-400/50 bg-rose-400/10 text-rose-700 dark:text-rose-300'
+              }`}
+            >
+              {copy.drillTier[block.tier]}
+            </span>
+          )}
+          {block.title && (
+            <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wa-11)]">
+              {block.title}
+            </p>
+          )}
+        </div>
         {block.instructions && (
           <p className="text-sm leading-relaxed text-[var(--wn-10)]">{block.instructions}</p>
         )}
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
           <span className="rounded-full border border-[var(--wa-5)] bg-[var(--wa-2)] px-2.5 py-1 text-[0.65rem] font-bold text-[var(--wa-11)]">
-            {copy.drillMeta(total, block.questions.length)}
+            {copy.drillMeta(block.size ?? 10, sets.length, block.questions.length)}
           </span>
           <span className="rounded-full border border-[var(--wn-4)] bg-[var(--field-bg)] px-2.5 py-1 text-[0.65rem] font-semibold tabular-nums text-[var(--wn-9)]">
-            {copy.drillProgress(answered, total)}
+            {copy.drillProgress(checkedCount, currentSet.length)}
           </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-[var(--wn-3)]">
           <div
             className="h-full rounded-full bg-[var(--wa-8)] transition-[width] duration-300"
-            style={{ width: `${total === 0 ? 0 : (answered / total) * 100}%` }}
+            style={{
+              width: `${currentSet.length === 0 ? 0 : (checkedCount / currentSet.length) * 100}%`,
+            }}
           />
         </div>
       </div>
 
-      <ol className="space-y-3">
-        {questions.map((question, questionIndex) => {
-          const value = answers[question.id] ?? '';
-          const isRight = isDrillAnswerCorrect(question, value);
-          const showAnswer = checked || revealAnswers;
-          return (
-            <li
-              key={question.id}
-              className={`rounded-xl border p-3.5 transition ${
-                checked && isRight
-                  ? 'border-emerald-500/60 bg-emerald-500/[0.07]'
-                  : checked && !isRight
-                    ? 'border-rose-500/50 bg-rose-500/[0.06]'
-                    : 'border-[var(--wn-4)] bg-[var(--field-bg)]'
-              }`}
-            >
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full border border-[var(--wn-4)] bg-[var(--card-bg)] px-1.5 text-[0.7rem] font-bold tabular-nums text-[var(--wn-10)]">
-                  {questionIndex + 1}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <span
-                    className={`mb-1.5 inline-flex rounded-md border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider ${
-                      DRILL_LEVEL_STYLES[question.level]
-                    }`}
-                  >
-                    {copy.drillLevels[question.level]}
-                  </span>
-                  <p className="text-sm font-medium leading-relaxed text-[var(--wn-12)] md:text-[0.95rem]">
-                    {question.prompt}
-                  </p>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5" role="tablist">
+          {sets.map((set, index) => {
+            const done = set.filter((item) => checked[item.id]).length;
+            const active = index === setIndex;
+            return (
+              <button
+                key={index}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => openSet(index)}
+                className={`min-h-[36px] rounded-lg border px-2.5 text-[0.7rem] font-bold tabular-nums transition ${
+                  active
+                    ? 'border-[var(--wa-6)] bg-[var(--wa-2)] text-[var(--wa-12)]'
+                    : 'border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-9)] hover:bg-[var(--surface-hover)]'
+                }`}
+              >
+                {copy.drillSetTab(index + 1)} · {done}/{set.length}
+              </button>
+            );
+          })}
+        </div>
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          <div className="flex overflow-hidden rounded-lg border border-[var(--wn-4)]">
+            {(['one', 'all'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={view === mode}
+                onClick={() => setView(mode)}
+                className={`min-h-[36px] px-2.5 text-[0.7rem] font-bold transition ${
+                  view === mode
+                    ? 'bg-[var(--wa-2)] text-[var(--wa-12)]'
+                    : 'bg-[var(--field-bg)] text-[var(--wn-9)] hover:bg-[var(--surface-hover)]'
+                }`}
+              >
+                {mode === 'one' ? copy.drillViewOne : copy.drillViewAll}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setZoom((current) => Math.max(0, current - 1))}
+            disabled={zoom === 0}
+            aria-label={copy.drillZoomLess}
+            title={copy.drillZoomLess}
+            className="min-h-[36px] min-w-[32px] rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] text-[0.65rem] font-bold text-[var(--wn-9)] transition hover:bg-[var(--surface-hover)] disabled:opacity-40"
+          >
+            A−
+          </button>
+          <button
+            type="button"
+            onClick={() => setZoom((current) => Math.min(DRILL_TEXT_SCALE.length - 1, current + 1))}
+            disabled={zoom === DRILL_TEXT_SCALE.length - 1}
+            aria-label={copy.drillZoomMore}
+            title={copy.drillZoomMore}
+            className="min-h-[36px] min-w-[32px] rounded-lg border border-[var(--wn-4)] bg-[var(--field-bg)] text-[0.8rem] font-bold text-[var(--wn-9)] transition hover:bg-[var(--surface-hover)] disabled:opacity-40"
+          >
+            A+
+          </button>
+          <button type="button" onClick={rebuild} className="wc-btn wc-btn-secondary wc-btn-sm">
+            <Icon name="shuffle" size={14} />
+            {copy.drillNew}
+          </button>
+        </div>
+      </div>
 
-                  {question.options ? (
-                    <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                      {question.options.map((option) => {
-                        const selected = value === option;
-                        const isAnswer = option === question.answer;
-                        const tone =
-                          showAnswer && isAnswer
-                            ? 'border-emerald-500/70 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                            : showAnswer && selected
-                              ? 'border-rose-500/60 bg-rose-500/10 text-rose-700 dark:text-rose-300'
-                              : selected
-                                ? 'border-[var(--wa-6)] bg-[var(--wa-2)] text-[var(--wa-12)]'
-                                : 'border-[var(--wn-4)] bg-[var(--card-bg)] text-[var(--wn-11)] hover:bg-[var(--surface-hover)]';
-                        return (
-                          <button
-                            key={option}
-                            type="button"
-                            onClick={() => pick(question, option)}
-                            disabled={checked}
-                            aria-pressed={selected}
-                            className={`flex min-h-[44px] items-center rounded-lg border px-3 py-2 text-left text-[0.82rem] leading-snug transition disabled:cursor-default ${tone}`}
-                          >
-                            {option}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="mt-2.5">
-                      <input
-                        type="text"
-                        value={value}
-                        onChange={(event) => pick(question, event.target.value)}
-                        disabled={checked}
-                        placeholder={copy.drillPlaceholder}
-                        className={`${INPUT_CLASS} ${
-                          showAnswer && isRight
-                            ? 'border-emerald-500/70'
-                            : showAnswer && value
-                              ? 'border-rose-500/60'
-                              : ''
-                        }`}
-                      />
-                    </div>
-                  )}
-
-                  {showAnswer && (
-                    <div className="mt-2 space-y-1">
-                      {!isRight && (
-                        <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                          {copy.drillAnswer}: {question.answer}
-                        </p>
-                      )}
-                      {question.explanation && (
-                        <p className="text-xs leading-relaxed text-[var(--wn-10)]">
-                          {question.explanation}
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-
-      {checked && (
+      {summary ? (
         <div
-          className="rounded-xl border border-[var(--wn-4)] bg-[var(--wn-2)] p-3.5"
+          className="space-y-2.5 rounded-xl border border-[var(--wn-4)] bg-[var(--wn-2)] p-4"
           role="status"
           aria-live="polite"
         >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-base font-black tabular-nums text-[var(--wn-12)]">
-              {copy.drillScore(correct, total)}
+            <p className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--wa-11)]">
+              {copy.drillSetResult} · {copy.drillSetOf(setIndex + 1, sets.length)}
             </p>
-            <p className="text-xs font-semibold text-[var(--wn-10)]">{verdict}</p>
+            <p className="text-lg font-black tabular-nums text-[var(--wn-12)]">
+              {copy.drillScore(correctCount, currentSet.length)}
+            </p>
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <p className="text-xs font-semibold text-[var(--wn-10)]">{verdict}</p>
+          <div className="flex flex-wrap gap-1.5">
             {breakdown.map((row) => (
               <span
                 key={row.level}
@@ -951,31 +1240,245 @@ const DrillBlock: React.FC<{
               </span>
             ))}
           </div>
-          {answered < total && (
-            <p className="mt-2 text-xs text-[var(--wn-9)]">
-              {copy.drillUnanswered(total - answered)}
+          {checkedCount < currentSet.length && (
+            <p className="text-xs text-[var(--wn-9)]">
+              {copy.drillUnanswered(currentSet.length - checkedCount)}
             </p>
           )}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setSummary(false)}
+              className="wc-btn wc-btn-secondary wc-btn-sm"
+            >
+              {copy.drillBackToSet}
+            </button>
+            <button type="button" onClick={retrySet} className="wc-btn wc-btn-secondary wc-btn-sm">
+              {copy.drillRetry}
+            </button>
+            {setIndex < sets.length - 1 && (
+              <button
+                type="button"
+                onClick={() => openSet(setIndex + 1)}
+                className="wc-btn wc-btn-primary wc-btn-sm"
+              >
+                {copy.drillNextSet}
+                <Icon name="arrowRight" size={14} />
+              </button>
+            )}
+          </div>
         </div>
-      )}
+      ) : view === 'all' ? (
+        <div className="space-y-2">
+          <p className="text-[0.7rem] text-[var(--wn-9)]">{copy.drillAllHint}</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {currentSet.map((item, index) => {
+              const done = Boolean(checked[item.id]);
+              const ok = done && isDrillResponseCorrect(item, responses[item.id]);
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    goToQuestion(index);
+                    setView('one');
+                  }}
+                  className={`flex items-start gap-2 rounded-xl border p-2.5 text-left transition ${
+                    done
+                      ? ok
+                        ? 'border-emerald-500/50 bg-emerald-500/[0.06]'
+                        : 'border-rose-500/40 bg-rose-500/[0.05]'
+                      : 'border-[var(--wn-4)] bg-[var(--field-bg)] hover:bg-[var(--surface-hover)]'
+                  }`}
+                >
+                  <span className="mt-0.5 flex h-5 min-w-[20px] items-center justify-center rounded-md border border-[var(--wn-4)] bg-[var(--card-bg)] text-[0.6rem] font-bold tabular-nums text-[var(--wn-9)]">
+                    {index + 1}
+                  </span>
+                  <span className="min-w-0 space-y-1">
+                    <span className={`block leading-snug text-[var(--wn-12)] ${scale.option}`}>
+                      {item.prompt}
+                    </span>
+                    {drillKind(item) === 'order' && (
+                      <span className="block text-[0.7rem] leading-snug text-[var(--wn-9)]">
+                        {(item.tokens ?? []).join(' / ')}
+                      </span>
+                    )}
+                    <span
+                      className={`inline-block rounded border px-1.5 py-0.5 text-[0.55rem] font-bold uppercase tracking-wider ${DRILL_LEVEL_STYLES[item.level]}`}
+                    >
+                      {copy.drillLevels[item.level]}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : question ? (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[0.7rem] font-bold tabular-nums text-[var(--wn-9)]">
+              {copy.drillQuestionOf(questionIndex + 1, currentSet.length)}
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className={`rounded-md border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider ${
+                  DRILL_LEVEL_STYLES[question.level]
+                }`}
+              >
+                {copy.drillLevels[question.level]}
+              </span>
+              {isChecked && (
+                <span
+                  className={`rounded-md border px-1.5 py-0.5 text-[0.6rem] font-bold uppercase tracking-wider ${
+                    isDrillResponseCorrect(question, response)
+                      ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                      : 'border-rose-500/60 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                  }`}
+                >
+                  {isDrillResponseCorrect(question, response) ? copy.drillCorrect : copy.drillWrong}
+                </span>
+              )}
+            </div>
+          </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={startNewSet} className="wc-btn wc-btn-secondary wc-btn-sm">
-          <Icon name="shuffle" size={14} />
-          {copy.drillNew}
-        </button>
-        {checked ? (
-          <button type="button" onClick={retry} className="wc-btn wc-btn-secondary wc-btn-sm">
-            {copy.drillRetry}
-          </button>
-        ) : (
-          <button type="button" onClick={() => setChecked(true)} className="wc-btn wc-btn-primary wc-btn-sm">
-            <Icon name="check" size={14} />
-            {copy.drillCheck}
-          </button>
-        )}
-        <span className="text-[0.65rem] text-[var(--wn-9)]">{copy.drillRandomHint}</span>
-      </div>
+          <div className="flex flex-wrap gap-1" aria-label={copy.drillQuestionOf(questionIndex + 1, currentSet.length)}>
+            {currentSet.map((item, index) => {
+              const done = Boolean(checked[item.id]);
+              const ok = done && isDrillResponseCorrect(item, responses[item.id]);
+              const active = index === questionIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => goToQuestion(index)}
+                  aria-current={active ? 'step' : undefined}
+                  className={`min-h-[28px] min-w-[28px] rounded-md border text-[0.65rem] font-bold tabular-nums transition ${
+                    done
+                      ? ok
+                        ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                        : 'border-rose-500/60 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                      : 'border-[var(--wn-4)] bg-[var(--field-bg)] text-[var(--wn-9)] hover:bg-[var(--surface-hover)]'
+                  } ${active ? 'ring-2 ring-[var(--wa-7)]' : ''}`}
+                >
+                  {index + 1}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className={`font-medium leading-relaxed text-[var(--wn-12)] ${scale.prompt}`}>
+            {question.prompt}
+          </p>
+
+          {drillKind(question) === 'order' && (
+            <DrillOrder
+              key={question.id}
+              question={question}
+              order={response?.order ?? []}
+              locked={show}
+              onChange={(order) => write({ order })}
+            />
+          )}
+
+          {drillKind(question) === 'match' && (
+            <DrillMatch
+              key={question.id}
+              question={question}
+              slots={response?.slots ?? {}}
+              locked={show}
+              checked={show}
+              onChange={(slots) => write({ slots })}
+            />
+          )}
+
+          {drillKind(question) === 'choice' && (
+            <div className="mt-1 grid gap-2 sm:grid-cols-2">
+              {(question.options ?? []).map((option) => {
+                const selected = response?.text === option;
+                const isAnswer = option === question.answer;
+                const tone =
+                  show && isAnswer
+                    ? 'border-emerald-500/70 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                    : show && selected
+                      ? 'border-rose-500/60 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                      : selected
+                        ? 'border-[var(--wa-6)] bg-[var(--wa-2)] text-[var(--wa-12)]'
+                        : 'border-[var(--wn-4)] bg-[var(--card-bg)] text-[var(--wn-11)] hover:bg-[var(--surface-hover)]';
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    onClick={() => write({ text: option })}
+                    disabled={show}
+                    aria-pressed={selected}
+                    className={`flex min-h-[44px] items-center rounded-lg border px-3 py-2 text-left leading-snug transition disabled:cursor-default ${scale.option} ${tone}`}
+                  >
+                    {option}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {drillKind(question) === 'fill' && (
+            <input
+              type="text"
+              value={response?.text ?? ''}
+              onChange={(event) => write({ text: event.target.value })}
+              disabled={show}
+              placeholder={copy.drillPlaceholder}
+              className={`${INPUT_CLASS} ${scale.option} ${
+                show && !isDrillResponseCorrect(question, response)
+                  ? 'border-rose-500/60'
+                  : show
+                    ? 'border-emerald-500/70'
+                    : ''
+              }`}
+            />
+          )}
+
+          {show && (
+            <div className="space-y-1 rounded-xl border border-[var(--wn-4)] bg-[var(--field-bg)] p-3">
+              {!isDrillResponseCorrect(question, response) && <DrillAnswer question={question} />}
+              {question.explanation && (
+                <p className="text-xs leading-relaxed text-[var(--wn-10)]">
+                  {question.explanation}
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => goToQuestion(questionIndex - 1)}
+              disabled={questionIndex === 0}
+              className="wc-btn wc-btn-secondary wc-btn-sm"
+            >
+              <Icon name="arrowLeft" size={14} />
+              {copy.drillPrev}
+            </button>
+            {!isChecked && (
+              <button
+                type="button"
+                onClick={checkCurrent}
+                disabled={!isDrillAnswered(question, response)}
+                className="wc-btn wc-btn-primary wc-btn-sm"
+              >
+                <Icon name="check" size={14} />
+                {copy.drillCheckOne}
+              </button>
+            )}
+            <button type="button" onClick={goNext} className="wc-btn wc-btn-secondary wc-btn-sm">
+              {questionIndex === currentSet.length - 1 ? copy.drillSeeResult : copy.drillNext}
+              <Icon name="arrowRight" size={14} />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      <p className="text-[0.65rem] text-[var(--wn-9)]">{copy.drillRandomHint}</p>
     </div>
   );
 };

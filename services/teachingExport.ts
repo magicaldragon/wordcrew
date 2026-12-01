@@ -140,6 +140,7 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
   .ex-why { display: block; margin-top: 6px; font-size: 12px; line-height: 1.55; color: #8b9bb0; }
   .drill { border: 1px solid #1e293b; background: #0f1c2e; border-radius: 12px; padding: 14px 16px; }
   .drill-meta { margin: 6px 0 0; font-size: 11px; color: #7c8ba1; }
+  .drill-set { margin: 16px 0 0; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #93a4bd; }
   .drill-list { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
   .drill-item { display: block; width: 100%; text-align: left; border: 1px solid #1e293b; background: #0b1626; border-radius: 10px; padding: 10px 12px; }
   .drill-item:hover { background: #12233a; }
@@ -152,6 +153,11 @@ export const buildLessonHtml = async (lesson: TeachingLesson): Promise<string> =
   .opts { display: flex; flex-wrap: wrap; gap: 6px; margin: 7px 0 0 34px; }
   .opt { border: 1px solid #26374f; border-radius: 7px; padding: 2px 8px; font-size: 12px; color: #c7d3e3; }
   .opt.correct { border-color: #1f6b45; background: rgba(52, 211, 153, .14); color: #a7f3d0; }
+  .tokens { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0 34px; }
+  .tok { border: 1px dashed #2f4463; border-radius: 7px; padding: 2px 8px; font-size: 12px; color: #c7d3e3; }
+  .pairs { display: grid; gap: 5px; margin: 8px 0 0 34px; }
+  .pair { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 4px; border-bottom: 1px dashed #1e293b; font-size: 12px; color: #c7d3e3; }
+  .pair-slot { border: 1px dashed #2f4463; border-radius: 6px; padding: 1px 12px; color: #64748b; }
   .drill-item .ex-ans { margin-left: 34px; }
   .drill-item.open .ex-ans { display: block; }
   .tr { border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; }
@@ -423,63 +429,88 @@ function blockNode(block, tracks) {
     if (block.title) box.appendChild(el('p', 'ex-title', block.title));
     if (block.instructions) box.appendChild(el('p', 'ex-instr', block.instructions));
     const bank = block.questions || [];
-    const size = Math.min(block.size || 10, 10, bank.length);
+    const perSet = Math.max(1, Math.min(block.size || 10, 10));
+    const setCount = Math.max(1, Math.ceil(bank.length / perSet));
+    const tierLabel =
+      block.tier === 'basic' ? 'Cơ bản' : block.tier === 'advanced' ? 'Nâng cao' : '';
     box.appendChild(
       el(
         'p',
         'drill-meta',
-        size + ' / ' + bank.length + ' câu — ứng dụng xáo lại bộ câu mỗi lượt làm bài.',
+        (tierLabel ? tierLabel + ' · ' : '') +
+          bank.length + ' câu · ' + setCount + ' bộ × ' + perSet +
+          ' câu — trên ứng dụng, mỗi bộ hiện từng câu và được xáo lại mỗi lượt.',
       ),
     );
 
-    // A fixed, level-balanced sample for the printable deck; the app randomises.
-    const quotas = { remember: 3, understand: 3, apply: 2, analyze: 2 };
     const labels = {
       remember: 'Nhận biết',
       understand: 'Thông hiểu',
       apply: 'Vận dụng',
       analyze: 'Vận dụng cao',
     };
-    const picked = [];
-    ['remember', 'understand', 'apply', 'analyze'].forEach(function (level) {
-      bank
-        .filter(function (question) { return question.level === level; })
-        .slice(0, quotas[level])
-        .forEach(function (question) {
-          if (picked.length < size) picked.push(question);
-        });
-    });
-    bank.forEach(function (question) {
-      if (picked.length < size && picked.indexOf(question) === -1) picked.push(question);
-    });
 
-    const list = el('ol', 'drill-list');
-    picked.forEach(function (question, questionIndex) {
-      const li = el('li');
-      const button = el('button', 'drill-item' + (answersOpen ? ' open' : ''));
-      button.type = 'button';
-      const head = el('span', 'drill-head');
-      head.appendChild(el('span', 'ex-num', String(questionIndex + 1)));
-      head.appendChild(el('span', 'lv lv-' + question.level, labels[question.level] || question.level));
-      head.appendChild(el('span', 'ex-prompt', question.prompt));
-      button.appendChild(head);
-      if (question.options && question.options.length) {
-        const opts = el('span', 'opts');
-        question.options.forEach(function (option) {
-          const correct = answersOpen && option === question.answer;
-          opts.appendChild(el('span', 'opt' + (correct ? ' correct' : ''), option));
-        });
-        button.appendChild(opts);
-      }
-      const answer = el('span', 'ex-ans');
-      answer.appendChild(el('span', 'ex-badge', 'Đáp án: ' + question.answer));
-      if (question.explanation) answer.appendChild(el('span', 'ex-why', question.explanation));
-      button.appendChild(answer);
-      button.addEventListener('click', function () { button.classList.toggle('open'); });
-      li.appendChild(button);
-      list.appendChild(li);
-    });
-    box.appendChild(list);
+    // The printed deck keeps the authored order, chunked into the same sets the
+    // app serves; the app itself reshuffles both the sets and the items.
+    for (let setIndex = 0; setIndex < setCount; setIndex += 1) {
+      const slice = bank.slice(setIndex * perSet, (setIndex + 1) * perSet);
+      if (slice.length === 0) continue;
+      box.appendChild(el('p', 'drill-set', 'Bộ ' + (setIndex + 1) + ' · ' + slice.length + ' câu'));
+      const list = el('ol', 'drill-list');
+      slice.forEach(function (question, questionIndex) {
+        const li = el('li');
+        const button = el('button', 'drill-item' + (answersOpen ? ' open' : ''));
+        button.type = 'button';
+        const head = el('span', 'drill-head');
+        head.appendChild(el('span', 'ex-num', String(questionIndex + 1)));
+        head.appendChild(el('span', 'lv lv-' + question.level, labels[question.level] || question.level));
+        head.appendChild(el('span', 'ex-prompt', question.prompt));
+        button.appendChild(head);
+
+        if (question.tokens && question.tokens.length) {
+          const tokens = el('span', 'tokens');
+          question.tokens.forEach(function (token) {
+            tokens.appendChild(el('span', 'tok', token));
+          });
+          button.appendChild(tokens);
+        }
+
+        if (question.pairs && question.pairs.length) {
+          const pairs = el('span', 'pairs');
+          question.pairs.forEach(function (pair) {
+            const row = el('span', 'pair');
+            row.appendChild(el('span', '', pair.left));
+            row.appendChild(el('span', 'pair-slot', '…………'));
+            pairs.appendChild(row);
+          });
+          button.appendChild(pairs);
+        }
+
+        if (question.options && question.options.length) {
+          const opts = el('span', 'opts');
+          question.options.forEach(function (option) {
+            const correct = answersOpen && option === question.answer;
+            opts.appendChild(el('span', 'opt' + (correct ? ' correct' : ''), option));
+          });
+          button.appendChild(opts);
+        }
+
+        const answer = el('span', 'ex-ans');
+        if (question.pairs && question.pairs.length) {
+          question.pairs.forEach(function (pair) {
+            answer.appendChild(el('span', 'ex-why', pair.left + ' → ' + pair.right));
+          });
+        } else {
+          answer.appendChild(el('span', 'ex-badge', 'Đáp án: ' + question.answer));
+        }
+        if (question.explanation) answer.appendChild(el('span', 'ex-why', question.explanation));
+        button.appendChild(answer);
+        button.addEventListener('click', function () { button.classList.toggle('open'); });
+        li.appendChild(button);
+        list.appendChild(li);
+      });
+      box.appendChild(list);
+    }
     return box;
   }
 

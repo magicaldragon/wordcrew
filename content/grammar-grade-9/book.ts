@@ -4,10 +4,10 @@ import type { TeachingBook } from '../../services/teachingMaterials';
  * Grammar Grade 9 — a four-stage revision course for the Vietnamese grade-10
  * entrance exam.
  *
- * Every lesson follows the same rhythm: theory with examples, a graded
- * randomised drill (nhận biết → vận dụng cao) and a quick check. The mock
- * tests at the end draw from the same banks, so a class can redo a paper and
- * never meet the same 30 questions twice.
+ * Every lesson follows the same rhythm: theory with examples, two graded
+ * randomised drills (30 basic + 30 advanced, split into three sets of ten) and
+ * a quick check. The mock tests at the end follow the same pattern, so a class
+ * can redo a paper and rarely meet the same ten questions twice.
  */
 export const GRAMMAR_BOOK: TeachingBook = {
   id: 'grammar-grade-9',
@@ -191,7 +191,7 @@ export const GRAMMAR_BOOK: TeachingBook = {
               id: 'grammar-g9-mock-test-a',
               file: 'exam/unit-11/11-mock-test-a',
               title: 'Đề 1 · Mock test A',
-              subtitle: 'Đề tổng hợp 30 câu · 3 lượt luyện ngẫu nhiên',
+              subtitle: 'Đề tổng hợp 60 câu · 30 cơ bản + 30 nâng cao',
               pages: '11',
               status: 'ready',
             },
@@ -205,7 +205,7 @@ export const GRAMMAR_BOOK: TeachingBook = {
               id: 'grammar-g9-mock-test-b',
               file: 'exam/unit-12/12-mock-test-b',
               title: 'Đề 2 · Mock test B',
-              subtitle: 'Đề tổng hợp 30 câu · 3 lượt luyện ngẫu nhiên',
+              subtitle: 'Đề tổng hợp 60 câu · 30 cơ bản + 30 nâng cao',
               pages: '12',
               status: 'ready',
             },
