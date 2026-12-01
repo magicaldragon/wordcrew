@@ -67,6 +67,7 @@ const lesson: TeachingLesson = {
             'Be going to cho kế hoạch đã sắp xếp: We are going to visit our grandparents this weekend.',
             'Be going to cho dự đoán có bằng chứng: Look at those dark clouds! It is going to rain.',
             '“I think / I believe / probably” thường đi với will: I think our team will win.',
+            'Hai dạng mở rộng của will: will be + V-ing (đang diễn ra tại một mốc tương lai) và will have + V3 (hoàn thành trước một mốc): At 9 a.m. tomorrow, she will be working. / By next year, they will have built the new school.',
           ],
         },
         {
@@ -74,6 +75,12 @@ const lesson: TeachingLesson = {
           tone: 'remember',
           title: 'Bẫy thường gặp',
           body: 'Trong mệnh đề trạng ngữ chỉ thời gian (when, as soon as, until, before, after) không dùng will. Nói “I will call you when I arrive”, không nói “when I will arrive”.',
+        },
+        {
+          kind: 'callout',
+          tone: 'tip',
+          title: 'Hiện tại tiếp diễn cũng nói về tương lai',
+          body: 'Kế hoạch đã chốt giờ giấc với người khác còn dùng hiện tại tiếp diễn: “We are meeting Lan at 7 tonight.” Be going to vẫn đúng khi đó chỉ là dự định đã có từ trước.',
         },
       ],
       notes:
@@ -119,6 +126,12 @@ const lesson: TeachingLesson = {
           tone: 'example',
           title: 'Lỗi kinh điển',
           body: 'Trong mệnh đề If không dùng will hay would. Sai: “If I will have time…”; sai: “If I was you…”. Đúng: “If I have time…” và “If I were you…”.',
+        },
+        {
+          kind: 'callout',
+          tone: 'tip',
+          title: 'Unless = If not',
+          body: '“Unless you hurry” = “If you do not hurry”, nên sau unless dùng động từ khẳng định: không nói “unless you don’t hurry”. Mệnh đề chính vẫn theo loại 1: will + V.',
         },
       ],
       notes:
@@ -270,9 +283,9 @@ const lesson: TeachingLesson = {
               level: 'understand',
               kind: 'order',
               prompt: 'Sắp xếp các từ thành câu điều kiện loại 1 hoàn chỉnh.',
-              tokens: ['If', 'it', 'rains', 'tomorrow,', 'we', 'will', 'stay', 'at home.'],
-              answer: 'If it rains tomorrow, we will stay at home.',
-              explanation: 'Loại 1: If + hiện tại đơn (rains), mệnh đề chính will + V (will stay).',
+              tokens: ['If', 'we', 'finish', 'our', 'homework,', 'we', 'will', 'play', 'football.'],
+              answer: 'If we finish our homework, we will play football.',
+              explanation: 'Loại 1: If + hiện tại đơn (finish), mệnh đề chính will + V (will play).',
             },
             {
               id: 'b16',
@@ -280,12 +293,12 @@ const lesson: TeachingLesson = {
               kind: 'match',
               prompt: 'Nối mỗi mệnh đề If với mệnh đề chính phù hợp.',
               pairs: [
-                { left: 'If it rains tomorrow,', right: 'we will stay at home.' },
-                { left: 'If I had more money,', right: 'I would buy a new bike.' },
-                { left: 'If you study hard,', right: 'you will pass the exam.' },
+                { left: 'If Lan calls me,', right: 'I will tell her the news.' },
+                { left: 'If Lan had a bike,', right: 'she would ride to school.' },
+                { left: 'If you miss the bus,', right: 'you will be late for school.' },
                 { left: 'If she were taller,', right: 'she would join the team.' },
               ],
-              answer: 'we will stay at home. · I would buy a new bike. · you will pass the exam. · she would join the team.',
+              answer: 'I will tell her the news. · she would ride to school. · you will be late for school. · she would join the team.',
               explanation: 'Hai cặp dùng will (loại 1) đi với hiện tại đơn; hai cặp dùng would (loại 2) đi với quá khứ đơn.',
             },
             {
@@ -560,7 +573,6 @@ const lesson: TeachingLesson = {
               kind: 'fill',
               prompt: 'If I ___ (be) you, I would talk to the teacher.',
               answer: 'were',
-              accept: ['was'],
               explanation: 'Loại 2 dùng “were” cho mọi chủ ngữ để nói điều không có thật.',
             },
             {
@@ -652,9 +664,9 @@ const lesson: TeachingLesson = {
               level: 'apply',
               kind: 'order',
               prompt: 'Sắp xếp các từ thành câu điều kiện loại 2 hoàn chỉnh.',
-              tokens: ['If', 'he', 'worked', 'harder,', 'he', 'would', 'earn', 'more money.'],
-              answer: 'If he worked harder, he would earn more money.',
-              explanation: 'Loại 2: If + quá khứ đơn (worked), mệnh đề chính would + V (would earn).',
+              tokens: ['If', 'he', 'worked', 'harder,', 'he', 'would', 'get', 'better', 'marks.'],
+              answer: 'If he worked harder, he would get better marks.',
+              explanation: 'Loại 2: If + quá khứ đơn (worked), mệnh đề chính would + V (would get).',
             },
             {
               id: 'c23',
@@ -665,7 +677,7 @@ const lesson: TeachingLesson = {
                 { left: 'If it ___ (rain), we will cancel the picnic.', right: 'rains' },
                 { left: 'If I ___ (win) the lottery, I would buy a house.', right: 'won' },
                 { left: 'I ___ (carry) that bag for you — it looks heavy.', right: 'will carry' },
-                { left: 'She ___ (start) a new job on Monday — it is arranged.', right: 'is going to start' },
+                { left: 'She ___ (start) her new English class on Monday — it is arranged.', right: 'is going to start' },
               ],
               answer: 'rains · won · will carry · is going to start',
               explanation: 'Loại 1 dùng hiện tại đơn; loại 2 dùng quá khứ đơn; đề nghị dùng will; kế hoạch đã định dùng be going to.',
@@ -735,8 +747,8 @@ const lesson: TeachingLesson = {
               level: 'analyze',
               kind: 'order',
               prompt: 'Sắp xếp các từ thành câu với tương lai hoàn thành.',
-              tokens: ['By', 'the', 'time', 'you', 'arrive,', 'I', 'will', 'have', 'finished', 'the report.'],
-              answer: 'By the time you arrive, I will have finished the report.',
+              tokens: ['By', 'the', 'time', 'you', 'arrive,', 'I', 'will', 'have', 'finished', 'my', 'homework.'],
+              answer: 'By the time you arrive, I will have finished my homework.',
               explanation: '“By the time + hiện tại đơn” chỉ mốc tương lai, mệnh đề chính dùng will have + V3.',
             },
             {
@@ -760,7 +772,7 @@ const lesson: TeachingLesson = {
       id: 'wrap',
       kicker: 'Tổng kết',
       title: 'Quy trình 3 bước khi gặp câu tương lai và điều kiện',
-      lead: 'Xác định tình huống → xác định loại câu → chọn dạng động từ. Làm đúng thứ tự này sẽ tránh được phần lớn lỗi.',
+      lead: 'Ba bước dưới đây giúp em không chọn sai thì hoặc sai loại câu điều kiện khi làm bài.',
       blocks: [
         {
           kind: 'steps',

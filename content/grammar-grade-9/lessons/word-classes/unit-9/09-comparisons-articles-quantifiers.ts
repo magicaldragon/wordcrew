@@ -65,7 +65,7 @@ const lesson: TeachingLesson = {
           items: [
             'Tính từ ngắn thường có một âm tiết; gấp đôi phụ âm cuối với big → bigger, hot → hotter.',
             'Tận cùng bằng -y đổi thành -i rồi thêm -er/-est: happy → happier → the happiest.',
-            'Bất quy tắc: good → better → the best; bad → worse → the worst; many/much → more → the most; little → less → the least.',
+            'Bất quy tắc: good → better → the best; bad → worse → the worst; many/much → more → the most; little → less → the least; far → farther/further → the farthest/furthest.',
             'So sánh kép: “The more you practise, the better you become.”',
             'Có thể dùng “less + adj” và “the least + adj” cho chiều giảm.',
           ],
@@ -75,6 +75,12 @@ const lesson: TeachingLesson = {
           tone: 'remember',
           title: 'Bẫy thường gặp',
           body: 'Không dùng “more” với tính từ đã thêm -er: sai “more taller”, đúng “taller”. Với tính từ dài cũng không thêm -er: sai “intelligenter”, đúng “more intelligent”.',
+        },
+        {
+          kind: 'callout',
+          tone: 'remember',
+          title: 'Fewer hay less?',
+          body: 'fewer + danh từ đếm được số nhiều (fewer books), less + danh từ không đếm được (less money). Dạng so sánh nhất tương ứng là the fewest / the least.',
         },
       ],
       notes:
@@ -93,7 +99,7 @@ const lesson: TeachingLesson = {
           left: {
             title: 'Mạo từ',
             items: [
-              'a / an: danh từ số ít đếm được, nhắc đến lần đầu. A + phụ âm, an + nguyên âm.',
+              'a / an: danh từ số ít đếm được, nhắc đến lần đầu. A + âm phụ âm, an + âm nguyên âm (xét theo cách đọc, không theo chữ cái).',
               'the: danh từ đã xác định, duy nhất hoặc đã nhắc trước đó.',
               'Không dùng mạo từ: danh từ số nhiều hoặc không đếm được nói chung.',
               'an hour, an honest man, a university, a European country.',
@@ -591,7 +597,7 @@ const lesson: TeachingLesson = {
               id: 'c15',
               level: 'apply',
               kind: 'choice',
-              prompt: 'The more money he earns, ___ he wants.',
+              prompt: 'The more books he reads, ___ he knows.',
               options: ['the more', 'more', 'the most', 'most'],
               answer: 'the more',
               explanation: 'So sánh kép: The more + N + S + V, the more + S + V.',
@@ -618,7 +624,7 @@ const lesson: TeachingLesson = {
               id: 'c18',
               level: 'apply',
               kind: 'choice',
-              prompt: 'My uncle is ___ European businessman and he owns ___ old house.',
+              prompt: 'My uncle is ___ European engineer and he owns ___ old house.',
               options: ['a / an', 'an / an', 'a / a', 'an / the'],
               answer: 'a / an',
               explanation: '“European” đọc /jʊ/ nên dùng “a”; “old” bắt đầu bằng nguyên âm nên dùng “an”.',
@@ -652,8 +658,8 @@ const lesson: TeachingLesson = {
               level: 'apply',
               kind: 'order',
               prompt: 'Sắp xếp các từ thành câu hoàn chỉnh.',
-              tokens: ['There', 'are', 'a few', 'students', 'waiting', 'outside', 'the', 'office.'],
-              answer: 'There are a few students waiting outside the office.',
+              tokens: ['There', 'are', 'a few', 'students', 'waiting', 'outside', 'the', 'classroom.'],
+              answer: 'There are a few students waiting outside the classroom.',
               explanation: '“A few” đi với danh từ đếm được số nhiều “students”.',
             },
             {
@@ -661,8 +667,8 @@ const lesson: TeachingLesson = {
               level: 'apply',
               kind: 'order',
               prompt: 'Sắp xếp các từ thành câu so sánh hoàn chỉnh.',
-              tokens: ['My', 'car', 'is', 'not', 'as', 'fast', 'as', 'yours.'],
-              answer: 'My car is not as fast as yours.',
+              tokens: ['My', 'bicycle', 'is', 'not', 'as', 'fast', 'as', 'yours.'],
+              answer: 'My bicycle is not as fast as yours.',
               explanation: 'Phủ định so sánh bằng: not as + tính từ nguyên dạng + as.',
             },
             {

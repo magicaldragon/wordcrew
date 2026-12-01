@@ -21,12 +21,12 @@ const lesson: TeachingLesson = {
       id: 'cover',
       kicker: 'Bài 7 · Chuyên đề 2 · Câu & mệnh đề',
       title: 'Câu tường thuật — kể lại lời người khác',
-      lead: 'Tường thuật là dạng bài viết lại câu quen thuộc: phải lùi thì, đổi đại từ và đổi trạng từ chỉ thời gian, nơi chốn.',
+      lead: 'Tường thuật là dạng bài viết lại câu quen thuộc: thường phải lùi thì, đổi đại từ và đổi trạng từ chỉ thời gian, nơi chốn.',
       blocks: [
         {
           kind: 'cards',
           items: [
-            { title: 'Lùi thì', body: 'Động từ tường thuật ở quá khứ kéo theo một bậc lùi thì trong mệnh đề được thuật lại.' },
+            { title: 'Lùi thì', body: 'Động từ tường thuật ở quá khứ thường kéo theo một bậc lùi thì trong mệnh đề được thuật lại.' },
             { title: 'Đổi đại từ & trạng từ', body: 'I → he/she, now → then, tomorrow → the next day, here → there.' },
             { title: 'Ba loại câu', body: 'Câu kể dùng said/told; câu hỏi dùng asked; mệnh lệnh dùng told/asked + to-V.' },
           ],
@@ -35,7 +35,7 @@ const lesson: TeachingLesson = {
           kind: 'callout',
           tone: 'goal',
           title: 'Mục tiêu bài học',
-          body: 'Làm đúng ba bước: xác định loại câu, lùi thì (nếu cần), rồi đổi đại từ và trạng từ cho khớp ngữ cảnh.',
+          body: 'Viết lại đúng câu kể, câu hỏi và mệnh lệnh; nhận ra những trường hợp không cần lùi thì để không sửa sai câu đúng.',
         },
       ],
       notes:
@@ -53,7 +53,7 @@ const lesson: TeachingLesson = {
           kind: 'table',
           headers: ['Lời nói trực tiếp', 'Câu tường thuật', 'Ví dụ'],
           rows: [
-            ['Hiện tại đơn', 'Quá khứ đơn', '“I like coffee.” → He said he liked coffee.'],
+            ['Hiện tại đơn', 'Quá khứ đơn', '“I like football.” → He said he liked football.'],
             ['Hiện tại tiếp diễn', 'Quá khứ tiếp diễn', '“I am working.” → She said she was working.'],
             ['Hiện tại hoàn thành', 'Quá khứ hoàn thành', '“I have finished.” → He said he had finished.'],
             ['Quá khứ đơn', 'Quá khứ hoàn thành', '“I saw her.” → She said she had seen her.'],
@@ -130,7 +130,8 @@ const lesson: TeachingLesson = {
             items: [
               'Dùng tell/ask/order/warn + somebody + to V.',
               'Phủ định dùng not to V.',
-              '“Please” thường chuyển thành “asked”.',
+              'Bỏ “please” khi viết lại — không giữ “please” trong câu tường thuật.',
+              'Có “please” là lời nhờ lịch sự → dùng asked; lệnh trực tiếp → told.',
               'Không lùi thì của động từ sau to-V.',
             ],
           },
@@ -145,6 +146,45 @@ const lesson: TeachingLesson = {
       notes:
         'Cho học sinh chuyển 4 câu: một câu kể, một câu Yes/No, một câu Wh-, một câu mệnh lệnh. Chữa kỹ lỗi đảo trợ động từ — đây là lỗi phổ biến nhất ở dạng viết lại câu.',
       pageLabel: 'Bài 7 · Trang 3',
+      audio: [],
+    },
+    {
+      id: 'exceptions',
+      kicker: 'Lý thuyết 3 · Ngoại lệ',
+      title: 'Những trường hợp không lùi thì',
+      lead: 'Không phải câu tường thuật nào cũng lùi thì. Bốn nhóm dưới đây giữ nguyên thì của câu gốc — nhận ra để không sửa sai câu đúng.',
+      blocks: [
+        {
+          kind: 'cards',
+          items: [
+            { title: 'Sự thật hiển nhiên', body: 'Chân lý, quy luật tự nhiên giữ nguyên thì: “She said water boils at 100°C.” · “Our teacher said the sun rises in the east.”' },
+            { title: 'Động từ tường thuật ở hiện tại', body: 'says, tells, asks ở hiện tại thì giữ nguyên thì: “He says he is tired.”' },
+            { title: 'Câu điều kiện & wish', body: 'Điều kiện loại 2, loại 3 và wish không lùi thì: “He said if he were taller, he would play basketball.”' },
+            { title: 'Modal đã ở dạng quá khứ', body: 'would, could, should, might, ought to giữ nguyên: “She said she could swim.”' },
+          ],
+        },
+        {
+          kind: 'callout',
+          tone: 'remember',
+          title: 'Hai nghĩa của “must”',
+          body: 'must = phải (nghĩa vụ) → had to: “I must go.” → He said he had to go. Còn must = chắc hẳn (suy đoán) thì giữ nguyên: “He must be tired.” → She said he must be tired.',
+        },
+        {
+          kind: 'callout',
+          tone: 'tip',
+          title: 'Trạng từ thời gian, nơi chốn',
+          body: 'Trong bài thi, cứ đổi now → then, today → that day, here → there. Ngoài đời, nếu người nói vẫn ở cùng nơi hoặc nói trong cùng ngày thì có thể giữ nguyên — nhưng đừng dùng cách này khi làm bài.',
+        },
+        {
+          kind: 'callout',
+          tone: 'example',
+          title: '“Let’s …” → suggested + V-ing',
+          body: '“Let’s go to the cinema,” he said. → He suggested going to the cinema. Lời rủ rê không dùng “said” mà dùng suggested + V-ing.',
+        },
+      ],
+      notes:
+        'Nhấn mạnh: ngoại lệ là để nhận ra, không phải để lười lùi thì. Cho học sinh so sánh cặp “He must be tired” (suy đoán, giữ must) với “He must go” (nghĩa vụ, had to).',
+      pageLabel: 'Bài 7 · Trang 4',
       audio: [],
     },
     {
@@ -182,7 +222,7 @@ const lesson: TeachingLesson = {
               id: 'b03',
               level: 'remember',
               kind: 'choice',
-              prompt: '“I like coffee,” she said. → She said she ___ coffee.',
+              prompt: '“I like football,” she said. → She said she ___ football.',
               options: ['liked', 'likes', 'is liking', 'has liked'],
               answer: 'liked',
               explanation: 'Hiện tại đơn “like” lùi về quá khứ đơn “liked”.',
@@ -273,7 +313,7 @@ const lesson: TeachingLesson = {
               id: 'b13',
               level: 'understand',
               kind: 'order',
-              prompt: 'Sắp xếp các từ thành câu tường thuật hoàn chỉnh.',
+              prompt: 'Nam nói: “I am tired today.” Sắp xếp các từ thành câu tường thuật hoàn chỉnh.',
               tokens: ['Nam', 'said', 'he', 'was', 'tired', 'that day.'],
               answer: 'Nam said he was tired that day.',
               explanation: 'Sau “said” giữ trật tự câu kể; “am” → “was” và “today” → “that day”.',
@@ -344,7 +384,7 @@ const lesson: TeachingLesson = {
               prompt: '“Open the door, please,” he said. → He asked me ___ the door.',
               options: ['to open', 'open', 'opening', 'opened'],
               answer: 'to open',
-              explanation: 'Mệnh lệnh khẳng định dùng “ask/tell + tân ngữ + to V”.',
+              explanation: 'Bỏ “please”; lời nhờ lịch sự dùng “asked + tân ngữ + to V”.',
             },
             {
               id: 'b21',
@@ -370,7 +410,7 @@ const lesson: TeachingLesson = {
               prompt: 'Nối mỗi lời nói trực tiếp với phần tường thuật đúng.',
               pairs: [
                 { left: '“Are you ready?” → He asked me ___', right: 'if I was ready' },
-                { left: '“Where is the bank?” → She asked ___', right: 'where the bank was' },
+                { left: '“Where is the library?” → She asked ___', right: 'where the library was' },
                 { left: '“Sit down.” → He told me ___', right: 'to sit down' },
                 { left: '“Don’t run.” → She told us ___', right: 'not to run' },
               ],
@@ -381,7 +421,7 @@ const lesson: TeachingLesson = {
               id: 'b24',
               level: 'apply',
               kind: 'choice',
-              prompt: '“Have you finished the report?” he asked me. → He asked me ___ the report.',
+              prompt: '“Have you finished your homework?” he asked me. → He asked me ___ my homework.',
               options: ['if I had finished', 'if I have finished', 'if had I finished', 'whether I finish'],
               answer: 'if I had finished',
               explanation: 'Yes/No dùng “if”; hiện tại hoàn thành lùi thành quá khứ hoàn thành “had finished”.',
@@ -572,13 +612,13 @@ const lesson: TeachingLesson = {
               kind: 'fill',
               prompt: '“Please help me,” she asked. → She asked me ___ (help) her.',
               answer: 'to help',
-              explanation: 'Lời nhờ có “please” chuyển thành “asked + tân ngữ + to V”.',
+              explanation: 'Bỏ “please” và dùng “asked + tân ngữ + to V” cho lời nhờ lịch sự.',
             },
             {
               id: 'c11',
               level: 'understand',
               kind: 'order',
-              prompt: 'Sắp xếp các từ thành câu tường thuật đúng.',
+              prompt: 'Sắp xếp các từ thành câu tường thuật đúng cho: “We will meet here tomorrow,” she said.',
               tokens: ['She', 'said', 'they', 'would', 'meet', 'there', 'the next day.'],
               answer: 'She said they would meet there the next day.',
               explanation: '“Here” → “there”, “tomorrow” → “the next day”, “will” → “would”.',
@@ -731,9 +771,9 @@ const lesson: TeachingLesson = {
               id: 'c26',
               level: 'analyze',
               kind: 'order',
-              prompt: 'Sắp xếp các từ thành câu tường thuật đúng cho câu hỏi “Have you finished the report?”',
-              tokens: ['He', 'asked', 'me', 'if', 'I', 'had finished', 'the report.'],
-              answer: 'He asked me if I had finished the report.',
+              prompt: 'Sắp xếp các từ thành câu tường thuật đúng cho câu hỏi “Have you finished your homework?”',
+              tokens: ['He', 'asked', 'me', 'if', 'I', 'had finished', 'my homework.'],
+              answer: 'He asked me if I had finished my homework.',
               explanation: 'Yes/No chuyển thành “if”; hiện tại hoàn thành lùi thành quá khứ hoàn thành.',
             },
             {
@@ -801,7 +841,7 @@ const lesson: TeachingLesson = {
           kind: 'steps',
           items: [
             { title: 'Xác định loại câu và chọn động từ tường thuật', body: 'Câu kể dùng said/told; câu hỏi dùng asked; mệnh lệnh dùng told/asked + to V.' },
-            { title: 'Lùi thì cho mệnh đề được thuật lại', body: 'Hiện tại → quá khứ, quá khứ → quá khứ hoàn thành, will → would, can → could, must → had to.' },
+            { title: 'Lùi thì cho mệnh đề được thuật lại', body: 'Hiện tại → quá khứ, quá khứ → quá khứ hoàn thành, will → would, can → could, must → had to. Không lùi khi: sự thật hiển nhiên, động từ tường thuật ở hiện tại, câu điều kiện loại 2–3.' },
             { title: 'Đổi đại từ, trạng từ và kiểm tra trật tự từ', body: 'now → then, here → there, this → that; câu hỏi dùng trật tự câu kể, không đảo trợ động từ.' },
           ],
         },
