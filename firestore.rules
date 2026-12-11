@@ -548,6 +548,70 @@ service cloud.firestore {
         && data.feedback is string && data.feedback.size() <= 2000;
     }
 
+    // ── Claw Words (game gắp từ vựng 2 người) ────────────────────────────
+    //
+    // Phòng công khai đúng như mã lớp: ai có mã 6 ký tự cũng đọc được, và điện thoại
+    // ghi đúng một document input của mình. Không có auth nên bảo vệ nằm ở hình dạng
+    // dữ liệu + trần kích thước, để một client lỗi không đẩy document phình to.
+    function isValidClawRound(r) {
+      return r == null || (r is map
+        && r.keys().hasOnly(['index', 'meaning', 'options', 'startedAt', 'deadline', 'result', 'answer'])
+        && r.index is number && r.index >= 1 && r.index <= 50
+        && r.meaning is string && r.meaning.size() <= 80
+        && r.options is list && r.options.size() <= 4
+        && r.startedAt is number
+        && r.deadline is number
+        && r.result in ['none', 'p1', 'p2', 'timeout']
+        && r.answer is string && r.answer.size() <= 60);
+    }
+
+    function isValidClawScores(s) {
+      return s is map
+        && s.keys().hasOnly(['p1', 'p2'])
+        && s.p1 is number && s.p1 >= -100000 && s.p1 <= 100000
+        && s.p2 is number && s.p2 >= -100000 && s.p2 <= 100000;
+    }
+
+    function isValidClawRoom(data) {
+      return data.keys().hasOnly(['code', 'status', 'createdAt', 'updatedAt', 'roundIndex', 'totalRounds', 'scores', 'joined', 'round', 'winner'])
+        && data.code is string && data.code.size() == 6
+        && data.status in ['lobby', 'playing', 'ended']
+        && data.createdAt is number
+        && data.updatedAt is number
+        && data.roundIndex is number && data.roundIndex >= 0 && data.roundIndex <= 50
+        && data.totalRounds is number && data.totalRounds >= 1 && data.totalRounds <= 20
+        && isValidClawScores(data.scores)
+        && data.joined is map
+        && data.joined.keys().hasOnly(['p1', 'p2'])
+        && data.joined.p1 is bool && data.joined.p2 is bool
+        && isValidClawRound(data.round)
+        && data.winner in ['', 'p1', 'p2', 'tie'];
+    }
+
+    match /clawRooms/{code} {
+      allow read: if code.matches('^[A-HJ-NP-Z2-9]{6}$');
+      allow create: if code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.code == code
+        && isValidClawRoom(request.resource.data);
+      allow update: if code.matches('^[A-HJ-NP-Z2-9]{6}$')
+        && request.resource.data.code == code
+        && isValidClawRoom(request.resource.data);
+      allow delete: if code.matches('^[A-HJ-NP-Z2-9]{6}$');
+
+      // Mỗi điện thoại chỉ ghi document của ghế mình (1 hoặc 2).
+      match /inputs/{seat} {
+        allow read: if seat in ['1', '2'];
+        allow write: if seat in ['1', '2']
+          && request.resource.data.keys().hasOnly(['dir', 'grabSeq', 'joinedAt', 'updatedAt'])
+          && request.resource.data.dir in [-1, 0, 1]
+          && request.resource.data.grabSeq is number
+          && request.resource.data.grabSeq >= 0
+          && request.resource.data.grabSeq <= 100000
+          && request.resource.data.joinedAt is number
+          && request.resource.data.updatedAt is number;
+      }
+    }
+
     // Mặc định chặn tất cả những thứ còn lại.
     match /{document=**} {
       allow read, write: if false;

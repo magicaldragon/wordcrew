@@ -18,6 +18,7 @@ import {
 } from './services/teacherDeck';
 import { localDateId } from './services/periods';
 import type { ClassAssignment } from './services/classes';
+import { normalizeClawCode, type ClawPlayerId } from './services/clawRooms';
 import { DEFAULT_TEAM_B_COLOR, resolveTeamColor } from './services/teamColors';
 import { trackText } from './i18n/tracks';
 import { BackgroundMusicPlayer } from './components/BackgroundMusicPlayer';
@@ -50,6 +51,14 @@ const ClassWorkScreen = lazy(() =>
 // only when a teacher actually opens it.
 const ExamMixerScreen = lazy(() =>
   import('./components/exam/ExamMixerScreen').then((m) => ({ default: m.ExamMixerScreen })),
+);
+// The live two-phone claw game: the host screen loads for the projector, the controller
+// loads on a phone that arrived through a QR link. Neither belongs in the entry chunk.
+const ClawGameScreen = lazy(() =>
+  import('./components/claw/ClawGameScreen').then((m) => ({ default: m.ClawGameScreen })),
+);
+const ClawController = lazy(() =>
+  import('./components/claw/ClawController').then((m) => ({ default: m.ClawController })),
 );
 
 /** Neutral placeholder shown for the instant a split screen chunk is still loading. */
@@ -165,7 +174,10 @@ const App: React.FC = () => {
   const storageWarningShown = useRef(false);
 
   // The portal dashboard is the app's home; the game is one destination inside it.
-  const [view, setView] = useState<'dashboard' | 'game' | 'solo' | 'teacher' | 'exam'>('dashboard');
+  const [view, setView] = useState<'dashboard' | 'game' | 'solo' | 'teacher' | 'exam' | 'claw'>('dashboard');
+  // A phone that opened the QR link becomes a controller for that room — it never sees
+  // the dashboard, so this route takes precedence over the view machine.
+  const [clawController, setClawController] = useState<{ code: string; player: ClawPlayerId } | null>(null);
   // Landing (marketing) screen shown when entering a game, before its setup shell.
   const [showLanding, setShowLanding] = useState<boolean>(true);
   // Mode the player picked on the landing screen; pre-selected in SetupScreen.
@@ -448,7 +460,7 @@ const App: React.FC = () => {
       ? (soloPhase === 'playing' ? GamePhase.PLAYING : 'SILENT')
       : view === 'teacher'
         ? 'SILENT'
-        : view === 'exam'
+        : view === 'exam' || view === 'claw'
           ? 'SILENT'
           : gamePhase;
   const previousMusicPhase = usePrevious(musicPhase);
@@ -704,6 +716,23 @@ const App: React.FC = () => {
     setShowLanding(false);
     setActiveMusicOverride(null);
     setView('exam');
+  }, []);
+
+  // Claw Words is a live room: the host screen opens the room and shows the QR codes.
+  const handleOpenClaw = useCallback(() => {
+    setShowLanding(false);
+    setActiveMusicOverride(null);
+    setView('claw');
+  }, []);
+
+  // Phones arrive at `?claw=CODE&p=1|2`. Read it once on load; the parameters stay in the
+  // address bar so a reload puts the same phone back in the same seat.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('claw');
+    const seat = params.get('p');
+    if (!code || (seat !== '1' && seat !== '2')) return;
+    setClawController({ code: normalizeClawCode(code), player: seat === '1' ? 'p1' : 'p2' });
   }, []);
 
   const startTeacherSession = useCallback((session: TeacherSession) => {
@@ -1205,7 +1234,7 @@ const App: React.FC = () => {
   const showPwaUpdatePill = pwaUpdateReady && !dismissedPwaUpdate && isStaticScreen && !showMajorUpdateNotice;
 
   return (
-    <div className={`h-screen flex flex-col items-center text-light-text selection:bg-cyber-purple selection:text-white overflow-hidden justify-center ${view === 'dashboard' || isExam ? 'wc-theme bg-[var(--page-bg)]' : 'bg-[var(--surface-0)]'} ${isFullscreen || view === 'dashboard' || isExam || showLanding ? 'p-0' : 'p-2 sm:p-3'}`}>
+    <div className={`h-screen flex flex-col items-center text-light-text selection:bg-cyber-purple selection:text-white overflow-hidden justify-center ${view === 'dashboard' || isExam || view === 'claw' ? 'wc-theme bg-[var(--page-bg)]' : 'bg-[var(--surface-0)]'} ${isFullscreen || view === 'dashboard' || isExam || view === 'claw' || showLanding ? 'p-0' : 'p-2 sm:p-3'}`}>
       <BackgroundMusicPlayer 
         volume={musicVolume * musicGain} 
         musicUrl={showLanding ? null : (activeMusicOverride || activeMusicUrl)} 
@@ -1263,7 +1292,15 @@ const App: React.FC = () => {
           </div>
         </div>
       )}
-      {view === 'dashboard' ? (
+      {clawController ? (
+        <Suspense fallback={<ScreenFallback />}>
+          <ClawController
+            code={clawController.code}
+            player={clawController.player}
+            onExit={() => setClawController(null)}
+          />
+        </Suspense>
+      ) : view === 'dashboard' ? (
         <Dashboard
           isUnlocked={isUnlocked}
           entitlements={entitlements}
@@ -1272,10 +1309,15 @@ const App: React.FC = () => {
           onOpenTeacher={handleOpenTeacher}
           onOpenExamMixer={handleOpenExamMixer}
           onOpenAssignment={handleOpenAssignment}
+          onOpenClaw={handleOpenClaw}
           classRefreshKey={classRefreshKey}
           onUnlock={requestPurchase}
           onRefreshAccount={refreshEntitlements}
         />
+      ) : view === 'claw' ? (
+        <Suspense fallback={<ScreenFallback />}>
+          <ClawGameScreen onExit={handleGoHome} />
+        </Suspense>
       ) : isExam ? (
         <div className="h-full w-full overflow-y-auto">
           <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">

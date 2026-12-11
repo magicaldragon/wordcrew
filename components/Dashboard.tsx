@@ -72,6 +72,8 @@ interface DashboardProps {
   onOpenExamMixer: () => void;
   /** Open one assignment from My Class in the focused work screen. */
   onOpenAssignment: (classId: string, assignment: ClassAssignment) => void;
+  /** Open the live dual-player Claw Words room (phones join by QR). */
+  onOpenClaw: () => void;
   /** Bumped when the work screen closes so the class lists re-read their counts. */
   classRefreshKey?: number;
   /** Start the paid path — the app gates this behind sign-in. */
@@ -189,9 +191,10 @@ const StatCard: React.FC<{ label: string; value: number }> = ({ label, value }) 
   </div>
 );
 
-export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, onPlayGame, onStartDaily, onOpenTeacher, onOpenExamMixer, onOpenAssignment, classRefreshKey = 0, onUnlock, onRefreshAccount }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, onPlayGame, onStartDaily, onOpenTeacher, onOpenExamMixer, onOpenAssignment, onOpenClaw, classRefreshKey = 0, onUnlock, onRefreshAccount }) => {
   const { user, profile, loading, getIdToken, updateDisplayName } = useAuth();
   const t = useT('dashboard');
+  const clawCopy = useT('claw');
   const common = useT('common');
   const errors = useT('errors');
   // Dates follow the chosen interface language, not the browser's, so a Vietnamese page
@@ -648,6 +651,43 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
           ))}
         </div>
       </div>
+
+      {/* Claw Words — live, two phones, QR join. */}
+      <section className="wc-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-4">
+          <span
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-2)] text-[var(--wa-11)]"
+            aria-hidden="true"
+          >
+            <Icon name="gamepad" size={24} />
+          </span>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-bold text-[var(--wn-12)]">{clawCopy.card.title}</h3>
+              <span className="rounded-full bg-[var(--wa-2)] px-2.5 py-0.5 text-[0.65rem] font-semibold text-[var(--wa-11)]">
+                {clawCopy.card.badge}
+              </span>
+            </div>
+            <p className="mt-1 max-w-prose text-sm leading-relaxed text-[var(--wn-10)]">
+              {clawCopy.card.body}
+            </p>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {clawCopy.card.meta.map((chip) => (
+                <li
+                  key={chip}
+                  className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
+                >
+                  {chip}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+        <button type="button" onClick={onOpenClaw} className="wc-btn wc-btn-primary shrink-0">
+          <Icon name="gamepad" size={16} />
+          {clawCopy.card.play}
+        </button>
+      </section>
     </div>
     );
   };

@@ -1,5 +1,6 @@
 import { admin } from './admin';
 import { auth } from './auth';
+import { claw } from './claw';
 import { common } from './common';
 import { dashboard } from './dashboard';
 import { errors } from './errors';
@@ -27,4 +28,5 @@ export const en = {
   auth,
   game,
   admin,
+  claw,
 };
