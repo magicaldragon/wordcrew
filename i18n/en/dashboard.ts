@@ -97,13 +97,23 @@ export const dashboard = {
   },
 
   tools: {
-    // The tool card itself — the definition lives in services/tools.ts, the words live here.
-    definition: {
-      slot: 'Tool 1',
-      name: 'Vocabulary Check',
-      summary:
-        'Test one CEFR level, A1 to B2, or paste this week’s word list. Meanings are filled in for you to review, and the student gets a report instead of a score.',
-      meta: ['Levels A1–B2', 'Your own word list', 'Report per student'],
+    // The tool cards — the shelf structure lives in services/tools.ts, the words live here,
+    // filed under each tool's id.
+    cards: {
+      'vocabulary-check': {
+        slot: 'Tool 1',
+        name: 'Vocabulary Check',
+        summary:
+          'Test one CEFR level, A1 to B2, or paste this week’s word list. Meanings are filled in for you to review, and the student gets a report instead of a score.',
+        meta: ['Levels A1–B2', 'Your own word list', 'Report per student'],
+      },
+      'exam-mixer': {
+        slot: 'Tool 2',
+        name: 'Exam Mixer',
+        summary:
+          'Import a multiple-choice paper, review the questions, then print as many codes as you need — or pull questions from your whole library into one exam. Every code exports as an A4 .docx with a separate answer key.',
+        meta: ['One paper → many codes', 'Merge from the library', 'DOCX + answer key'],
+      },
     },
     lockedPayment:
       'This tool is part of the full version. Unlock it once and it keeps working offline on this device.',

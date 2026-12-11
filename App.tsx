@@ -46,6 +46,11 @@ const TeacherReportScreen = lazy(() => import('./components/TeacherReportScreen'
 const ClassWorkScreen = lazy(() =>
   import('./components/ClassWorkScreen').then((m) => ({ default: m.ClassWorkScreen })),
 );
+// Tool 2 lives on the tool shelf and pulls in the DOCX parser and exporter, so it loads
+// only when a teacher actually opens it.
+const ExamMixerScreen = lazy(() =>
+  import('./components/exam/ExamMixerScreen').then((m) => ({ default: m.ExamMixerScreen })),
+);
 
 /** Neutral placeholder shown for the instant a split screen chunk is still loading. */
 const ScreenFallback: React.FC = () => {
@@ -160,7 +165,7 @@ const App: React.FC = () => {
   const storageWarningShown = useRef(false);
 
   // The portal dashboard is the app's home; the game is one destination inside it.
-  const [view, setView] = useState<'dashboard' | 'game' | 'solo' | 'teacher'>('dashboard');
+  const [view, setView] = useState<'dashboard' | 'game' | 'solo' | 'teacher' | 'exam'>('dashboard');
   // Landing (marketing) screen shown when entering a game, before its setup shell.
   const [showLanding, setShowLanding] = useState<boolean>(true);
   // Mode the player picked on the landing screen; pre-selected in SetupScreen.
@@ -443,7 +448,9 @@ const App: React.FC = () => {
       ? (soloPhase === 'playing' ? GamePhase.PLAYING : 'SILENT')
       : view === 'teacher'
         ? 'SILENT'
-        : gamePhase;
+        : view === 'exam'
+          ? 'SILENT'
+          : gamePhase;
   const previousMusicPhase = usePrevious(musicPhase);
 
   // Rush Hour swaps in its own loop through `activeMusicOverride`. That loop opens at the
@@ -689,6 +696,14 @@ const App: React.FC = () => {
     setShowLanding(false);
     setActiveMusicOverride(null);
     setView('teacher');
+  }, []);
+
+  // Tool 2 opens from the same shelf and needs the same silence: it is a document editor,
+  // not a round, so the setup bed stops and the landing screen is skipped.
+  const handleOpenExamMixer = useCallback(() => {
+    setShowLanding(false);
+    setActiveMusicOverride(null);
+    setView('exam');
   }, []);
 
   const startTeacherSession = useCallback((session: TeacherSession) => {
@@ -1150,6 +1165,7 @@ const App: React.FC = () => {
   const rushHourBounceClass = isAppRushHourActive && gamePhase === GamePhase.PLAYING ? 'animate-rushHourBounce' : '';
   const isSolo = view === 'solo';
   const isTeacher = view === 'teacher';
+  const isExam = view === 'exam';
   // Solo now configures itself inside the shared setup wizard, so the header simply
   // frames that wizard as solo while the mode is pre-selected.
   const isSoloSetup = !isSolo && !showLanding && gamePhase === GamePhase.SETUP && initialGameMode === 'solo';
@@ -1182,13 +1198,14 @@ const App: React.FC = () => {
   // round is being played — and steps aside for the louder MAJOR notice when both are due.
   const isStaticScreen =
     view === 'dashboard' ||
+    isExam ||
     isTeacher ||
     showLanding ||
     (!isSolo && gamePhase === GamePhase.SETUP);
   const showPwaUpdatePill = pwaUpdateReady && !dismissedPwaUpdate && isStaticScreen && !showMajorUpdateNotice;
 
   return (
-    <div className={`h-screen flex flex-col items-center text-light-text selection:bg-cyber-purple selection:text-white overflow-hidden justify-center ${view === 'dashboard' ? 'wc-theme bg-[var(--page-bg)]' : 'bg-[var(--surface-0)]'} ${isFullscreen || view === 'dashboard' || showLanding ? 'p-0' : 'p-2 sm:p-3'}`}>
+    <div className={`h-screen flex flex-col items-center text-light-text selection:bg-cyber-purple selection:text-white overflow-hidden justify-center ${view === 'dashboard' || isExam ? 'wc-theme bg-[var(--page-bg)]' : 'bg-[var(--surface-0)]'} ${isFullscreen || view === 'dashboard' || isExam || showLanding ? 'p-0' : 'p-2 sm:p-3'}`}>
       <BackgroundMusicPlayer 
         volume={musicVolume * musicGain} 
         musicUrl={showLanding ? null : (activeMusicOverride || activeMusicUrl)} 
@@ -1253,11 +1270,31 @@ const App: React.FC = () => {
           onPlayGame={handlePlayGame}
           onStartDaily={handleStartDaily}
           onOpenTeacher={handleOpenTeacher}
+          onOpenExamMixer={handleOpenExamMixer}
           onOpenAssignment={handleOpenAssignment}
           classRefreshKey={classRefreshKey}
           onUnlock={requestPurchase}
           onRefreshAccount={refreshEntitlements}
         />
+      ) : isExam ? (
+        <div className="h-full w-full overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-6 sm:px-6">
+            <header>
+              <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[var(--wn-9)]">
+                {dashboardCopy.tools.cards['exam-mixer'].slot}
+              </p>
+              <h1 className="mt-0.5 text-2xl font-bold text-[var(--wn-12)]">
+                {dashboardCopy.tools.cards['exam-mixer'].name}
+              </h1>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--wn-10)]">
+                {dashboardCopy.tools.cards['exam-mixer'].summary}
+              </p>
+            </header>
+            <Suspense fallback={<ScreenFallback />}>
+              <ExamMixerScreen onExit={handleGoHome} />
+            </Suspense>
+          </div>
+        </div>
       ) : showLanding ? (
         <Suspense fallback={<ScreenFallback />}>
           <LandingScreen
@@ -1273,7 +1310,7 @@ const App: React.FC = () => {
         <header className={`mb-3 sm:mb-4 flex-shrink-0 text-center ${rushHourBounceClass}`}>
           <span className="block text-[0.65rem] sm:text-xs font-sans uppercase tracking-[0.35em] text-electric-blue/80 mb-1">
             {isTeacher
-              ? `${dashboardCopy.tools.definition.slot} · ${dashboardCopy.tools.definition.name}`
+              ? `${dashboardCopy.tools.cards['vocabulary-check'].slot} · ${dashboardCopy.tools.cards['vocabulary-check'].name}`
               : isSolo || isSoloSetup
                 ? shellCopy.banner.solo
                 : shellCopy.banner.party}

@@ -15,6 +15,7 @@ import {
   safeEqual,
 } from './sepay';
 import { extractBearerToken, verifyFirebaseIdToken, type FirebaseUser } from './firebase';
+import { handleExamApi } from './exams';
 
 export interface Env {
   /** Static build output — every non-/api route is served straight from here. */
@@ -59,6 +60,11 @@ export interface Env {
    * cannot call it directly: the page is HTTPS and the host is plain HTTP.
    */
   KOKORO_TTS_URL?: string;
+  /**
+   * Exam Mixer storage. Parsed papers and mix history are JSON objects; the original
+   * .docx a teacher imported is kept beside its paper. See worker/exams.ts.
+   */
+  EXAMS: R2Bucket;
 }
 
 const DEFAULT_PRICE_VND = 199000;
@@ -1209,6 +1215,13 @@ const handleApi = async (request: Request, env: Env, url: URL): Promise<Response
 
   const orderMatch = pathname.match(/^\/api\/orders\/([A-Za-z0-9]+)$/);
   if (orderMatch && method === 'GET') return getOrder(request, orderMatch[1].toUpperCase(), env);
+
+  // The Exam Mixer owns its own prefix; every one of its routes needs a signed-in
+  // teacher, checked inside that module.
+  if (pathname.startsWith('/api/exams/')) {
+    const examResponse = await handleExamApi(request, env, url);
+    if (examResponse) return examResponse;
+  }
 
   return fail('notFound', 'Not found', 404);
 };

@@ -99,12 +99,21 @@ export const dashboard: Dictionary['dashboard'] = {
   },
 
   tools: {
-    definition: {
-      slot: 'Công cụ 1',
-      name: 'Kiểm tra từ vựng',
-      summary:
-        'Kiểm tra một trình độ CEFR từ A1 đến B2, hoặc dán danh sách từ của tuần này. Nghĩa được điền sẵn để bạn xem lại, và học sinh nhận báo cáo thay vì điểm số.',
-      meta: ['Trình độ A1–B2', 'Danh sách từ của bạn', 'Báo cáo từng học sinh'],
+    cards: {
+      'vocabulary-check': {
+        slot: 'Công cụ 1',
+        name: 'Kiểm tra từ vựng',
+        summary:
+          'Kiểm tra một trình độ CEFR từ A1 đến B2, hoặc dán danh sách từ của tuần này. Nghĩa được điền sẵn để bạn xem lại, và học sinh nhận báo cáo thay vì điểm số.',
+        meta: ['Trình độ A1–B2', 'Danh sách từ của bạn', 'Báo cáo từng học sinh'],
+      },
+      'exam-mixer': {
+        slot: 'Công cụ 2',
+        name: 'Trộn đề thi',
+        summary:
+          'Nhập một đề trắc nghiệm, xem lại câu hỏi rồi in bao nhiêu mã đề tùy ý — hoặc lấy câu hỏi từ cả ngân hàng đề để tạo một đề chính thức. Mỗi mã đề xuất ra file .docx khổ A4 kèm đáp án riêng.',
+        meta: ['Một đề → nhiều mã đề', 'Trộn từ ngân hàng đề', 'DOCX + đáp án'],
+      },
     },
     lockedPayment:
       'Công cụ này thuộc bản đầy đủ. Mở khóa một lần là dùng được mãi, kể cả khi offline trên thiết bị này.',

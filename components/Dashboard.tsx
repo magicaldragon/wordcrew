@@ -31,7 +31,8 @@ import { localDateId } from '../services/periods';
 import { DAILY_FREEZES_PER_MONTH, dailyMilestone } from '../services/dailyHabit';
 import { fetchMyDailyHistory, type DailyHistoryRow } from '../services/soloLeaderboard';
 import {
-  VOCABULARY_CHECK,
+  TOOLS,
+  type ToolId,
   toolFreeUntilLabel,
   toolAccess,
   toolsVisible,
@@ -67,6 +68,8 @@ interface DashboardProps {
   onStartDaily: () => void;
   /** Open Tool 1: Vocabulary Check — level-locked tests and pasted decks, no leaderboard. */
   onOpenTeacher: () => void;
+  /** Open Tool 2: Exam Mixer — paper import, code variants and a merged exam. */
+  onOpenExamMixer: () => void;
   /** Open one assignment from My Class in the focused work screen. */
   onOpenAssignment: (classId: string, assignment: ClassAssignment) => void;
   /** Bumped when the work screen closes so the class lists re-read their counts. */
@@ -186,7 +189,7 @@ const StatCard: React.FC<{ label: string; value: number }> = ({ label, value }) 
   </div>
 );
 
-export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, onPlayGame, onStartDaily, onOpenTeacher, onOpenAssignment, classRefreshKey = 0, onUnlock, onRefreshAccount }) => {
+export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, onPlayGame, onStartDaily, onOpenTeacher, onOpenExamMixer, onOpenAssignment, classRefreshKey = 0, onUnlock, onRefreshAccount }) => {
   const { user, profile, loading, getIdToken, updateDisplayName } = useAuth();
   const t = useT('dashboard');
   const common = useT('common');
@@ -663,12 +666,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
             <Icon name="lock" size={22} />
           </span>
           <div>
-            <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[var(--wn-9)]">
-              {t.tools.definition.slot}
-            </p>
-            <h3 className="mt-0.5 text-lg font-bold text-[var(--wn-12)]">
-              {t.tools.definition.name}
-            </h3>
+            <h3 className="text-lg font-bold text-[var(--wn-12)]">{t.sections.tools.title}</h3>
             <p className="mt-1 max-w-prose text-sm leading-relaxed text-[var(--wn-10)]">
               {needsPayment ? t.tools.lockedPayment : t.tools.lockedRole}
             </p>
@@ -683,56 +681,63 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
       );
     }
 
+    // Each card opens its own screen; the gate above already decided whether it may open.
+    const openTool: Record<ToolId, () => void> = {
+      'vocabulary-check': onOpenTeacher,
+      'exam-mixer': onOpenExamMixer,
+    };
+
     return (
       <div className="flex flex-col gap-4">
-        <section className="wc-card overflow-hidden" aria-label={t.tools.definition.name}>
-          <div className="flex items-start gap-4 p-5">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-2)] text-[var(--wa-11)]">
-              <Icon name={VOCABULARY_CHECK.icon} size={22} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[var(--wn-9)]">
-                {t.tools.definition.slot}
-              </p>
-              <h3 className="mt-0.5 text-lg font-bold text-[var(--wn-12)]">
-                {t.tools.definition.name}
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--wn-10)]">
-                {t.tools.definition.summary}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {t.tools.definition.meta.map((item) => (
-                  <span
-                    key={item}
-                    className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
-                  >
-                    {item}
-                  </span>
-                ))}
+        {TOOLS.map((tool) => {
+          const copy = t.tools.cards[tool.id];
+          return (
+            <section key={tool.id} className="wc-card overflow-hidden" aria-label={copy.name}>
+              <div className="flex items-start gap-4 p-5">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-2)] text-[var(--wa-11)]">
+                  <Icon name={tool.icon} size={22} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[0.65rem] font-bold uppercase tracking-[0.2em] text-[var(--wn-9)]">
+                    {copy.slot}
+                  </p>
+                  <h3 className="mt-0.5 text-lg font-bold text-[var(--wn-12)]">{copy.name}</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-[var(--wn-10)]">{copy.summary}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {copy.meta.map((item) => (
+                      <span
+                        key={item}
+                        className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
-          </div>
-          <div
-            className={`flex flex-col gap-3 border-t border-[var(--wn-4)] p-4 sm:flex-row sm:items-center ${
-              BILLING_ENABLED ? 'sm:justify-between' : 'sm:justify-end'
-            }`}
-          >
-            {/* The launch deadline only makes sense while there is something to sell. */}
-            {BILLING_ENABLED && (
-              <p className="text-xs text-[var(--wn-9)]">
-                {toolGate.mode === 'open'
-                  ? t.tools.footerFree(toolFreeUntilLabel(locale))
-                  : toolGate.mode === 'paid'
-                    ? t.tools.footerPaid
-                    : t.tools.footerRole}
-              </p>
-            )}
-            <button type="button" onClick={onOpenTeacher} className="wc-btn wc-btn-primary">
-              <Icon name="play" size={16} />
-              {t.tools.open(t.tools.definition.slot)}
-            </button>
-          </div>
-        </section>
+              <div
+                className={`flex flex-col gap-3 border-t border-[var(--wn-4)] p-4 sm:flex-row sm:items-center ${
+                  BILLING_ENABLED ? 'sm:justify-between' : 'sm:justify-end'
+                }`}
+              >
+                {/* The launch deadline only makes sense while there is something to sell. */}
+                {BILLING_ENABLED && (
+                  <p className="text-xs text-[var(--wn-9)]">
+                    {toolGate.mode === 'open'
+                      ? t.tools.footerFree(toolFreeUntilLabel(locale))
+                      : toolGate.mode === 'paid'
+                        ? t.tools.footerPaid
+                        : t.tools.footerRole}
+                  </p>
+                )}
+                <button type="button" onClick={openTool[tool.id]} className="wc-btn wc-btn-primary">
+                  <Icon name="play" size={16} />
+                  {t.tools.open(copy.slot)}
+                </button>
+              </div>
+            </section>
+          );
+        })}
         <p className="text-xs text-[var(--wn-9)]">{t.tools.more}</p>
       </div>
     );

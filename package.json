@@ -30,7 +30,9 @@
   "license": "ISC",
   "dependencies": {
     "cmu-pronouncing-dictionary": "^3.0.0",
+    "docx": "^9.16.2",
     "firebase": "^13.0.0",
+    "mammoth": "^1.13.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"

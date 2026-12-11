@@ -9,8 +9,11 @@ import { BILLING_ENABLED } from '../constants';
  * section, so the next one is one entry here plus its screen — no nav surgery.
  */
 
+/** Stable slug per tool — also the key its dashboard copy is filed under. */
+export type ToolId = 'vocabulary-check' | 'exam-mixer';
+
 export interface ToolDefinition {
-  id: string;
+  id: ToolId;
   /** The shelf label — teachers refer to a tool by number, not by name. */
   slot: string;
   name: string;
@@ -30,9 +33,19 @@ export const TOOLS: ToolDefinition[] = [
     icon: 'type',
     meta: ['Levels A1–B2', 'Your own word list', 'Report per student'],
   },
+  {
+    id: 'exam-mixer',
+    slot: 'Tool 2',
+    name: 'Exam Mixer',
+    summary:
+      'Import a multiple-choice paper, review the questions, then print as many codes as you need — or pull questions from your whole library into one exam. Every code exports as an A4 .docx with a separate answer key.',
+    icon: 'shuffle',
+    meta: ['One paper → many codes', 'Merge from the library', 'DOCX + answer key'],
+  },
 ];
 
 export const VOCABULARY_CHECK = TOOLS[0];
+export const EXAM_MIXER = TOOLS[1];
 
 /**
  * The single dial that decides who may open a tool.

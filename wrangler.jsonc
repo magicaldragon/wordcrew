@@ -25,6 +25,15 @@
   "ai": {
     "binding": "AI"
   },
+  // Exam Mixer (Tool 2): parsed test papers and generated variants live here, while D1
+  // keeps only the index rows. Create the bucket once with:
+  //   npx wrangler r2 bucket create wordcrew-exams
+  "r2_buckets": [
+    {
+      "binding": "EXAMS",
+      "bucket_name": "wordcrew-exams"
+    }
+  ],
   "vars": {
     // Bank short code understood by qr.sepay.vn (MSB, MBBank, Vietcombank, TPBank, ...)
     // and the numbered account that receives the transfers. These are plain vars rather

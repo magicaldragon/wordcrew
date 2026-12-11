@@ -3,6 +3,7 @@ import { auth } from './auth';
 import { common } from './common';
 import { dashboard } from './dashboard';
 import { errors } from './errors';
+import { examMixer } from './examMixer';
 import { game } from './game';
 import { myClass } from './myClass';
 import { shell } from './shell';
@@ -21,6 +22,7 @@ export const en = {
   dashboard,
   teacher,
   myClass,
+  examMixer,
   solo,
   auth,
   game,

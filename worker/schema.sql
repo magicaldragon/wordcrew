@@ -82,3 +82,43 @@ CREATE TABLE IF NOT EXISTS missing_glosses (
 );
 
 CREATE INDEX IF NOT EXISTS idx_missing_glosses_hits ON missing_glosses (hits DESC);
+
+-- ---------------------------------------------------------------------------
+-- Exam Mixer (Tool 2)
+-- ---------------------------------------------------------------------------
+-- Only the index lives in D1; the question payloads sit in R2 under
+-- `exams/{uid}/papers/{id}.json`. A paper is one source exam a teacher imported;
+-- a job is one "mix" run (variants of a paper, or a merged paper) with the codes
+-- it produced, so a teacher can re-export exactly the same file later.
+
+CREATE TABLE IF NOT EXISTS exam_papers (
+  id             TEXT PRIMARY KEY,
+  uid            TEXT    NOT NULL,
+  title          TEXT    NOT NULL,
+  subject        TEXT,
+  grade          TEXT,
+  question_count INTEGER NOT NULL DEFAULT 0,
+  -- Original .docx the paper was imported from, if any (R2 key under sources/).
+  source_name    TEXT,
+  source_key     TEXT,
+  r2_key         TEXT    NOT NULL,
+  created_at     INTEGER NOT NULL,
+  updated_at     INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_exam_papers_uid ON exam_papers (uid, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS exam_jobs (
+  id             TEXT PRIMARY KEY,
+  uid            TEXT    NOT NULL,
+  title          TEXT    NOT NULL,
+  -- 'variant' (one paper -> many codes) | 'merge' (many papers -> one exam).
+  kind           TEXT    NOT NULL,
+  -- JSON array of the codes this run produced, e.g. ["101","102"].
+  codes          TEXT    NOT NULL,
+  question_count INTEGER NOT NULL DEFAULT 0,
+  r2_key         TEXT    NOT NULL,
+  created_at     INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_exam_jobs_uid ON exam_jobs (uid, created_at DESC);
