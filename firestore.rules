@@ -599,14 +599,18 @@ service cloud.firestore {
       allow delete: if code.matches('^[A-HJ-NP-Z2-9]{6}$');
 
       // Mỗi điện thoại chỉ ghi document của ghế mình (1 hoặc 2).
+      // Đọc mở vì máy chiếu nghe cả collection bằng một query; phòng đã công khai
+      // theo mã 6 ký tự nên input không tiết lộ gì thêm.
       match /inputs/{seat} {
-        allow read: if seat in ['1', '2'];
+        allow read: if true;
+        // `.get()` với giá trị mặc định: lần ghi đầu tiên có thể chưa có `dir`
+        // (điện thoại bấm GẮP trước khi kịp ghi hướng), nên thiếu field vẫn hợp lệ.
         allow write: if seat in ['1', '2']
           && request.resource.data.keys().hasOnly(['dir', 'grabSeq', 'joinedAt', 'updatedAt'])
-          && request.resource.data.dir in [-1, 0, 1]
-          && request.resource.data.grabSeq is number
-          && request.resource.data.grabSeq >= 0
-          && request.resource.data.grabSeq <= 100000
+          && request.resource.data.get('dir', 0) in [-1, 0, 1]
+          && request.resource.data.get('grabSeq', 0) is number
+          && request.resource.data.get('grabSeq', 0) >= 0
+          && request.resource.data.get('grabSeq', 0) <= 100000
           && request.resource.data.joinedAt is number
           && request.resource.data.updatedAt is number;
       }
