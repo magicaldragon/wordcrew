@@ -445,17 +445,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
     ];
 
     return (
-    <div className="flex flex-col gap-5 lg:h-full">
+    <div className="flex flex-col gap-6">
       {/* The one nudge on this screen: the daily is the only run everybody shares, so it
           is worth a banner until it has been played today. */}
       {!dailyDoneToday && (
         <section
-          className="flex flex-col gap-3 rounded-[var(--r-lg)] border border-[var(--wa-5)] bg-[var(--wa-2)] p-4 sm:flex-row sm:items-center sm:justify-between"
+          className="flex flex-col gap-3 rounded-[var(--r-lg)] border border-[var(--wa-4)] bg-[var(--wa-2)] p-4 sm:flex-row sm:items-center sm:justify-between"
           aria-label={t.games.dailyAria}
         >
-          <div className="flex items-start gap-3">
-            <span className="text-2xl" aria-hidden="true">
-              🌅
+          <div className="flex items-center gap-3">
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-3)] text-[var(--wa-11)]"
+              aria-hidden="true"
+            >
+              <Icon name="trophy" size={20} />
             </span>
             <div>
               <p className="text-sm font-bold text-[var(--wn-12)]">{t.games.dailyTitle}</p>
@@ -581,27 +584,31 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
         ))}
       </section>
 
-      {/* One row on a laptop: the title and the classroom notes, nothing to scroll. */}
-      <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[1.55fr_1fr]">
+      {/* Modes — one card each, same anatomy, so the eye compares like with like. */}
+      <section className="flex flex-col gap-3" aria-label={t.games.modesTitle}>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h3 className="text-base font-bold text-[var(--wn-12)]">{t.games.modesTitle}</h3>
+          <p className="text-xs text-[var(--wn-9)]">{t.games.modesBody}</p>
+        </div>
+
+        <div className="grid items-stretch gap-4 md:grid-cols-2">
         {GAMES.map((game) => (
-          <article key={game.id} className="wc-tile overflow-hidden lg:h-full">
-            <div className="flex h-full flex-col md:flex-row">
-              <div
-                className="wc-cover flex h-32 items-center justify-center md:h-auto md:w-48 md:shrink-0"
+          <article key={game.id} className="wc-tile flex flex-col overflow-hidden">
+            <div className="flex items-start gap-3 border-b border-[var(--wn-4)] p-5">
+              <span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-2)] text-[var(--wa-11)]"
                 aria-hidden="true"
               >
-                <Icon name={game.icon} size={56} className="text-[var(--wa-9)]" />
-              </div>
-
-              <div className="flex flex-1 flex-col p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <h3 className="text-xl font-bold text-[var(--wn-12)]">{game.name}</h3>
-                    <p className="mt-1 text-xs text-[var(--wn-9)]">{t.games.game.meta}</p>
-                  </div>
+                <Icon name={game.icon} size={22} />
+              </span>
+              <div className="min-w-0 flex-1">
+                {/* Badge rides with the title instead of stealing a column, so a long
+                    game name never wraps one word per line on a narrow card. */}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h4 className="text-lg font-bold text-[var(--wn-12)]">{game.name}</h4>
                   {BILLING_ENABLED && (
                     <span
-                      className={`shrink-0 rounded-full px-2.5 py-1 text-[0.7rem] font-semibold ${
+                      className={`rounded-full px-2.5 py-1 text-[0.7rem] font-semibold ${
                         isUnlocked
                           ? 'bg-[var(--wa-2)] text-[var(--wa-11)]'
                           : 'bg-[var(--wn-3)] text-[var(--wn-9)]'
@@ -611,82 +618,96 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
                     </span>
                   )}
                 </div>
-
-                <p className="mt-3 flex-1 text-sm leading-relaxed text-[var(--wn-10)]">
-                  {t.games.game.tagline}
-                </p>
-
-                <ul className="mt-4 flex flex-wrap gap-2">
-                  {homeChips.map((chip) => (
-                    <li
-                      key={chip}
-                      className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
-                    >
-                      {chip}
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Secondary: the hero above already owns the primary action. */}
-                <button
-                  type="button"
-                  onClick={onPlayGame}
-                  className="wc-btn wc-btn-secondary mt-4 w-full"
-                >
-                  <Icon name="play" size={16} />
-                  {t.games.play}
-                </button>
+                <p className="mt-1 text-xs text-[var(--wn-9)]">{t.games.game.meta}</p>
               </div>
+            </div>
+
+            <div className="flex flex-1 flex-col gap-4 p-5">
+              <p className="flex-1 text-sm leading-relaxed text-[var(--wn-10)]">
+                {t.games.game.tagline}
+              </p>
+
+              <ul className="flex flex-wrap gap-2">
+                {homeChips.map((chip) => (
+                  <li
+                    key={chip}
+                    className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
+                  >
+                    {chip}
+                  </li>
+                ))}
+              </ul>
+
+              {/* Secondary: the hero above already owns the primary action. */}
+              <button
+                type="button"
+                onClick={onPlayGame}
+                className="wc-btn wc-btn-secondary w-full"
+              >
+                <Icon name="play" size={16} />
+                {t.games.play}
+              </button>
             </div>
           </article>
         ))}
 
-        {/* Why it holds up in a real classroom */}
-        <div className="grid content-start gap-4 sm:grid-cols-3 lg:grid-cols-1 lg:content-center lg:gap-5">
+          {/* Claw Words — the two-phone mode, same card anatomy as WordCrew above. */}
+          <article className="wc-tile flex flex-col overflow-hidden">
+            <div className="flex items-start gap-3 border-b border-[var(--wn-4)] p-5">
+              <span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-2)] text-[var(--wa-11)]"
+                aria-hidden="true"
+              >
+                <Icon name="gamepad" size={22} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <h4 className="text-lg font-bold text-[var(--wn-12)]">{clawCopy.card.title}</h4>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--wa-2)] px-2.5 py-1 text-[0.7rem] font-semibold text-[var(--wa-11)]">
+                    <span className="wc-live-dot" />
+                    {t.games.livePill}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-[var(--wn-9)]">{clawCopy.card.meta[0]}</p>
+              </div>
+            </div>
+
+            <div className="flex flex-1 flex-col gap-4 p-5">
+              <p className="flex-1 text-sm leading-relaxed text-[var(--wn-10)]">
+                {clawCopy.card.body}
+              </p>
+
+              <ul className="flex flex-wrap gap-2">
+                {clawCopy.card.meta.slice(1).map((chip) => (
+                  <li
+                    key={chip}
+                    className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
+                  >
+                    {chip}
+                  </li>
+                ))}
+              </ul>
+
+              <button type="button" onClick={onOpenClaw} className="wc-btn wc-btn-primary w-full">
+                <Icon name="gamepad" size={16} />
+                {clawCopy.card.play}
+              </button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      {/* Why it holds up in a real classroom */}
+      <section className="wc-card flex flex-col gap-4 p-5" aria-label={t.games.notesTitle}>
+        <h3 className="text-base font-bold text-[var(--wn-12)]">{t.games.notesTitle}</h3>
+        <div className="grid gap-5 sm:grid-cols-3">
           {t.games.perks.map((perk) => (
-            <div key={perk.title} className="border-t border-[var(--wn-4)] pt-3">
+            <div key={perk.title} className="border-t border-[var(--wn-4)] pt-3 sm:border-t-0 sm:pt-0">
               <p className="text-sm font-semibold text-[var(--wn-12)]">{perk.title}</p>
               <p className="mt-1 text-xs leading-relaxed text-[var(--wn-9)]">{perk.body}</p>
             </div>
           ))}
         </div>
-      </div>
-
-      {/* Claw Words — live, two phones, QR join. */}
-      <section className="wc-card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-4">
-          <span
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-2)] text-[var(--wa-11)]"
-            aria-hidden="true"
-          >
-            <Icon name="gamepad" size={24} />
-          </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-lg font-bold text-[var(--wn-12)]">{clawCopy.card.title}</h3>
-              <span className="rounded-full bg-[var(--wa-2)] px-2.5 py-0.5 text-[0.65rem] font-semibold text-[var(--wa-11)]">
-                {clawCopy.card.badge}
-              </span>
-            </div>
-            <p className="mt-1 max-w-prose text-sm leading-relaxed text-[var(--wn-10)]">
-              {clawCopy.card.body}
-            </p>
-            <ul className="mt-3 flex flex-wrap gap-2">
-              {clawCopy.card.meta.map((chip) => (
-                <li
-                  key={chip}
-                  className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
-                >
-                  {chip}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-        <button type="button" onClick={onOpenClaw} className="wc-btn wc-btn-primary shrink-0">
-          <Icon name="gamepad" size={16} />
-          {clawCopy.card.play}
-        </button>
       </section>
     </div>
     );

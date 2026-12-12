@@ -28,6 +28,8 @@ export const claw = {
     start: 'Start game',
     startWaiting: 'Waiting for both phones',
     roundLabel: (round: number, total: number) => `Round ${round} / ${total}`,
+    roundOnly: (round: number) => `Round ${round}`,
+    totalLeft: (clock: string) => `${clock} left`,
     points: 'pts',
     exit: 'Back to practice',
     closeRoom: 'Close room',
@@ -70,5 +72,18 @@ export const claw = {
     firebaseMissing: 'This page cannot reach the live room. Check the connection.',
     winner: (player: string) => `${player} wins`,
     tie: 'It’s a tie',
+  },
+
+  settings: {
+    title: 'Game settings',
+    subtitle: 'Set before the first grab — the room uses these for the whole match.',
+    roundTime: 'Max time per round',
+    seconds: (seconds: number) => `${seconds}s`,
+    totalTime: 'Total play time',
+    minutes: (minutes: number) => `${minutes} min`,
+    music: 'Music',
+    sfx: 'Sound effects',
+    colors: 'Player colours',
+    reset: 'Restore defaults',
   },
 };

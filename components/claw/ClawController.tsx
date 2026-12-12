@@ -30,7 +30,8 @@ interface ClawControllerProps {
   onExit?: () => void;
 }
 
-const PLAYER_COLOR: Record<ClawPlayerId, string> = { p1: '#2563eb', p2: '#ea580c' };
+/** Fallback only — once the room loads, the phone wears the colour the host picked. */
+const FALLBACK_COLOR: Record<ClawPlayerId, string> = { p1: '#2563eb', p2: '#ea580c' };
 
 export const ClawController: React.FC<ClawControllerProps> = ({ code, player, onExit }) => {
   const t = useT('claw');
@@ -103,7 +104,8 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
     void pressClawGrab(roomCode, player, joinedAtRef.current).catch(() => setStatus('offline'));
   };
 
-  const color = PLAYER_COLOR[player];
+  const color = room?.colors?.[player] ?? FALLBACK_COLOR[player];
+  const otherColor = room?.colors?.[player === 'p1' ? 'p2' : 'p1'] ?? FALLBACK_COLOR[player];
   const playing = status === 'ready' && room?.status === 'playing';
   const score = room?.scores?.[player] ?? 0;
   const other: ClawPlayerId = player === 'p1' ? 'p2' : 'p1';
@@ -169,14 +171,16 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
             <span className="text-[0.6rem] font-bold uppercase tracking-[0.12em] text-[var(--wn-8)]">
               {other === 'p1' ? t.host.player1 : t.host.player2}
             </span>
-            <span className="text-xl font-bold tabular-nums text-[var(--wn-9)]">{otherScore}</span>
+            <span className="text-xl font-bold tabular-nums" style={{ color: otherColor, opacity: 0.7 }}>
+              {otherScore}
+            </span>
           </div>
         </div>
 
         {playing && room?.round && (
           <div className="w-full max-w-sm">
             <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)]">
-              {t.host.roundLabel(room.round.index, room.totalRounds)}
+              {t.host.roundOnly(room.round.index)}
             </p>
             <p className="mt-1 text-2xl font-extrabold leading-tight">{room.round.meaning}</p>
           </div>

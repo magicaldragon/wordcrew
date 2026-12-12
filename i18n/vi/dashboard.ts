@@ -69,6 +69,11 @@ export const dashboard: Dictionary['dashboard'] = {
     sampleClue: 'Nó cảnh báo tàu thuyền tránh xa những rạn đá lúc đêm.',
     sampleRound: 'Vòng 3/8',
 
+    modesTitle: 'Chọn chế độ chơi',
+    modesBody: 'Chuyền một màn hình quanh lớp, hoặc đưa mỗi người một chiếc điện thoại.',
+    notesTitle: 'Dành cho lớp học thật',
+    livePill: 'Trực tiếp',
+
     statsAria: 'Trong hộp có gì',
     stats: { words: 'Từ sẵn sàng', packs: 'Bộ CEFR', modes: 'Chế độ chơi' },
     chips: {

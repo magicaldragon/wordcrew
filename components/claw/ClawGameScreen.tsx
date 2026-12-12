@@ -5,17 +5,40 @@
  * rail and reaches down, Player 2 rides the bottom rail and reaches up. Phones only send
  * a held direction and a grab tap (see services/clawRooms.ts); everything the audience
  * watches — bubble drift, claw sweep, scoring — runs here at 60fps.
+ *
+ * Game parameters (round time, total play time, volumes, player colours) live in
+ * clawSettings.ts and are edited in the lobby before the round starts.
  */
 
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import qrcode from 'qrcode-generator';
 import { useT } from '../../i18n/useT';
 import { Icon } from '../Icon';
-import { CORRECT_SOUNDS, SINGLE_SOUND_EFFECTS, SKIP_SOUNDS, playSound } from '../../constants';
+import { BackgroundMusicPlayer } from '../BackgroundMusicPlayer';
+import {
+  CORRECT_SOUNDS,
+  GAME_MUSIC_URL,
+  MUSIC_GAIN_GAME,
+  MUSIC_GAIN_SETUP,
+  SINGLE_SOUND_EFFECTS,
+  SKIP_SOUNDS,
+  playSound,
+} from '../../constants';
 import { buildClawRounds, type ClawPreparedRound } from './clawWords';
 import {
+  CLAW_COLORS,
+  CLAW_ROUND_SECONDS,
+  CLAW_TOTAL_MINUTES_MAX,
+  CLAW_TOTAL_MINUTES_MIN,
+  DEFAULT_CLAW_SETTINGS,
+  formatClock,
+  loadClawSettings,
+  plannedRoundCount,
+  saveClawSettings,
+  type ClawSettings,
+} from './clawSettings';
+import {
   CLAW_PLAYERS,
-  CLAW_ROUNDS,
   clawAvailable,
   createClawRoom,
   deleteClawRoom,
@@ -27,17 +50,17 @@ import {
   type ClawRound,
 } from '../../services/clawRooms';
 
-const ROUND_MS = 22000;
 /** How long the answer stays on screen before the next round starts. */
-const REVEAL_MS = 2800;
+const REVEAL_MS = 2600;
 const GRAB_MS = 640;
-/** Normalized rail speed: a full sweep takes a little under two seconds. */
-const CLAW_SPEED = 0.62;
+/** Normalized rail speed: a full sweep takes roughly 1.3 seconds. */
+const CLAW_MAX_SPEED = 0.78;
+/** How quickly the claw reaches full speed after the finger goes down. */
+const CLAW_ACCEL = 7.5;
+/** How quickly it settles when the finger lifts — high enough to feel precise. */
+const CLAW_FRICTION = 12;
 const HIT_SCORE = 100;
 const MISS_SCORE = -30;
-
-const PLAYER_COLOR: Record<ClawPlayerId, string> = { p1: '#2563eb', p2: '#ea580c' };
-const PLAYER_TINT: Record<ClawPlayerId, string> = { p1: '#dbeafe', p2: '#ffedd5' };
 
 type Phase = 'boot' | 'lobby' | 'playing' | 'ended' | 'error';
 
@@ -57,6 +80,8 @@ interface Bubble {
 interface ClawState {
   /** Normalized position along the rail. */
   x: number;
+  /** Normalized speed, eased from the held direction so the arm never snaps. */
+  vel: number;
   grabStart: number;
   seenGrab: number;
   hitThisGrab: boolean;
@@ -116,6 +141,148 @@ const makeBubbles = (
   return placed;
 };
 
+const fieldLabel = 'text-[0.65rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)]';
+
+const chipClass = (active: boolean) =>
+  `rounded-[var(--r-md)] border px-1 py-1.5 text-xs font-semibold tabular-nums transition ${
+    active
+      ? 'border-[var(--wa-6)] bg-[var(--wa-2)] text-[var(--wa-11)]'
+      : 'border-[var(--wn-4)] text-[var(--wn-10)] hover:border-[var(--wa-4)] hover:bg-[var(--wn-2)]'
+  }`;
+
+interface ClawSettingsPanelProps {
+  settings: ClawSettings;
+  onChange: (patch: Partial<ClawSettings>) => void;
+  onReset: () => void;
+}
+
+/** The settings card the teacher sees while the room waits for the two phones. */
+const ClawSettingsPanel: React.FC<ClawSettingsPanelProps> = ({ settings, onChange, onReset }) => {
+  const t = useT('claw');
+
+  const volumeRow = (key: 'musicVolume' | 'sfxVolume', label: string) => (
+    <div>
+      <div className="flex items-baseline justify-between">
+        <span className={fieldLabel}>{label}</span>
+        <span className="text-sm font-bold tabular-nums text-[var(--wn-12)]">{settings[key]}%</span>
+      </div>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={settings[key]}
+        onChange={(event) => onChange({ [key]: Number(event.target.value) })}
+        aria-label={label}
+        className="mt-2 w-full cursor-pointer"
+        style={{ accentColor: 'var(--wa-9)' }}
+      />
+    </div>
+  );
+
+  return (
+    <section className="wc-card flex flex-col gap-5 p-5" aria-label={t.settings.title}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="text-base font-bold text-[var(--wn-12)]">{t.settings.title}</h2>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--wn-9)]">{t.settings.subtitle}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onReset}
+          className="shrink-0 text-[0.7rem] font-semibold text-[var(--wn-9)] underline underline-offset-2 transition hover:text-[var(--wn-11)]"
+        >
+          {t.settings.reset}
+        </button>
+      </div>
+
+      <div>
+        <div className="flex items-baseline justify-between">
+          <span className={fieldLabel}>{t.settings.roundTime}</span>
+          <span className="text-sm font-bold tabular-nums text-[var(--wn-12)]">
+            {t.settings.seconds(settings.roundSeconds)}
+          </span>
+        </div>
+        <div className="mt-2 grid grid-cols-6 gap-1.5">
+          {CLAW_ROUND_SECONDS.map((seconds) => (
+            <button
+              key={seconds}
+              type="button"
+              aria-pressed={settings.roundSeconds === seconds}
+              onClick={() => onChange({ roundSeconds: seconds })}
+              className={chipClass(settings.roundSeconds === seconds)}
+            >
+              {seconds}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div className="flex items-baseline justify-between">
+          <span className={fieldLabel}>{t.settings.totalTime}</span>
+          <span className="text-sm font-bold tabular-nums text-[var(--wn-12)]">
+            {t.settings.minutes(settings.totalSeconds / 60)}
+          </span>
+        </div>
+        <input
+          type="range"
+          min={CLAW_TOTAL_MINUTES_MIN}
+          max={CLAW_TOTAL_MINUTES_MAX}
+          step={1}
+          value={settings.totalSeconds / 60}
+          onChange={(event) => onChange({ totalSeconds: Number(event.target.value) * 60 })}
+          aria-label={t.settings.totalTime}
+          className="mt-2 w-full cursor-pointer"
+          style={{ accentColor: 'var(--wa-9)' }}
+        />
+        <div className="flex justify-between text-[0.65rem] tabular-nums text-[var(--wn-8)]">
+          <span>{CLAW_TOTAL_MINUTES_MIN}′</span>
+          <span>{CLAW_TOTAL_MINUTES_MAX}′</span>
+        </div>
+      </div>
+
+      <div className="grid gap-4">
+        {volumeRow('musicVolume', t.settings.music)}
+        {volumeRow('sfxVolume', t.settings.sfx)}
+      </div>
+
+      <div>
+        <span className={fieldLabel}>{t.settings.colors}</span>
+        <div className="mt-2 flex flex-col gap-2">
+          {CLAW_PLAYERS.map((player) => {
+            const value = player === 'p1' ? settings.p1Color : settings.p2Color;
+            return (
+              <div key={player} className="flex items-center justify-between gap-3">
+                <span className="shrink-0 text-xs font-semibold" style={{ color: value }}>
+                  {player === 'p1' ? t.host.player1 : t.host.player2}
+                </span>
+                <div className="flex flex-wrap items-center justify-end gap-1.5">
+                  {CLAW_COLORS.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      aria-pressed={value === color}
+                      aria-label={color}
+                      onClick={() => onChange(player === 'p1' ? { p1Color: color } : { p2Color: color })}
+                      className={`h-5 w-5 rounded-full border-2 transition ${
+                        value === color
+                          ? 'scale-110 border-[var(--wn-12)]'
+                          : 'border-transparent hover:scale-105'
+                      }`}
+                      style={{ background: color }}
+                    />
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+};
+
 interface ClawGameScreenProps {
   onExit: () => void;
 }
@@ -134,6 +301,12 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [banner, setBanner] = useState<Banner | null>(null);
   const [clock, setClock] = useState(() => Date.now());
+  const [settings, setSettings] = useState<ClawSettings>(() => loadClawSettings());
+
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const sfxRef = useRef(settings.sfxVolume / 100);
+  sfxRef.current = settings.sfxVolume / 100;
 
   const codeRef = useRef('');
   const roundsRef = useRef<ClawPreparedRound[]>([]);
@@ -146,14 +319,18 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
   const scoresRef = useRef<{ p1: number; p2: number }>({ p1: 0, p2: 0 });
   const inputsRef = useRef<Partial<Record<ClawPlayerId, ClawInput>>>({});
   const joinedRef = useRef({ p1: false, p2: false });
+  /** Wall-clock end of the whole game; set when the teacher presses Start. */
+  const gameEndsAtRef = useRef(0);
+  /** Length of one round in ms, frozen at Start so a settings change cannot move it. */
+  const roundMsRef = useRef(settings.roundSeconds * 1000);
   const fieldRef = useRef<HTMLDivElement | null>(null);
   const bubbleEls = useRef<Record<string, HTMLDivElement | null>>({});
   const bubbleStateRef = useRef<Bubble[]>([]);
   const clawEls = useRef<Partial<Record<ClawPlayerId, HTMLDivElement | null>>>({});
   const armEls = useRef<Partial<Record<ClawPlayerId, HTMLDivElement | null>>>({});
   const clawsRef = useRef<Record<ClawPlayerId, ClawState>>({
-    p1: { x: 0.18, grabStart: 0, seenGrab: 0, hitThisGrab: false },
-    p2: { x: 0.82, grabStart: 0, seenGrab: 0, hitThisGrab: false },
+    p1: { x: 0.18, vel: 0, grabStart: 0, seenGrab: 0, hitThisGrab: false },
+    p2: { x: 0.82, vel: 0, grabStart: 0, seenGrab: 0, hitThisGrab: false },
   });
 
   const applyPatch = useCallback((patch: Partial<ClawRoom>) => {
@@ -163,6 +340,9 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
   const playerName = (player: ClawPlayerId) =>
     player === 'p1' ? t.host.player1 : t.host.player2;
+
+  const playerColor = (player: ClawPlayerId) =>
+    player === 'p1' ? settings.p1Color : settings.p2Color;
 
   const showBanner = (next: Banner, autoHideMs?: number) => {
     bannerSeqRef.current += 1;
@@ -175,6 +355,19 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     }
   };
 
+  const updateSettings = (patch: Partial<ClawSettings>) => {
+    setSettings((current) => {
+      const next = { ...current, ...patch };
+      saveClawSettings(next);
+      return next;
+    });
+  };
+
+  const resetSettings = () => {
+    setSettings({ ...DEFAULT_CLAW_SETTINGS });
+    saveClawSettings(DEFAULT_CLAW_SETTINGS);
+  };
+
   // ── Room lifecycle ────────────────────────────────────────────────────────
   useEffect(() => {
     if (!clawAvailable()) {
@@ -182,9 +375,13 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
       setPhase('error');
       return;
     }
+    const initial = settingsRef.current;
     let alive = true;
     setPhase('boot');
-    createClawRoom(CLAW_ROUNDS)
+    createClawRoom(plannedRoundCount(initial), {
+      p1: initial.p1Color,
+      p2: initial.p2Color,
+    })
       .then((created) => {
         if (!alive) {
           void deleteClawRoom(created);
@@ -192,7 +389,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
         }
         codeRef.current = created;
         setCode(created);
-        roundsRef.current = buildClawRounds(CLAW_ROUNDS);
+        roundsRef.current = buildClawRounds(plannedRoundCount(initial));
         if (roundsRef.current.length === 0) {
           setErrorText(t.host.noRounds);
           setPhase('error');
@@ -229,7 +426,8 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     );
   }, [code]);
 
-  // Mirror who is connected into the room document so the phones can confirm their spot.
+  // Mirror who is connected (and the chosen colours) into the room document so the phones
+  // can confirm their spot and paint themselves in the right colour.
   useEffect(() => {
     if (phase !== 'lobby') return;
     const p1 = Boolean(inputs.p1);
@@ -239,6 +437,14 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     applyPatch({ joined: { p1, p2 } });
   }, [inputs, phase, applyPatch]);
 
+  useEffect(() => {
+    if (phase !== 'lobby') return;
+    applyPatch({
+      colors: { p1: settings.p1Color, p2: settings.p2Color },
+      totalRounds: plannedRoundCount(settings),
+    });
+  }, [phase, settings, applyPatch]);
+
   // ── Round control ─────────────────────────────────────────────────────────
   const beginRound = (index: number) => {
     const prepared = roundsRef.current[index - 1];
@@ -247,6 +453,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
       return;
     }
     const now = Date.now();
+    const deadline = Math.min(now + roundMsRef.current, gameEndsAtRef.current || Number.MAX_SAFE_INTEGER);
     answerRef.current = prepared.answer;
     correctIdRef.current = prepared.correctId;
     solvedRef.current = false;
@@ -260,7 +467,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
       meaning: prepared.meaning,
       options: prepared.options.map((option) => ({ ...option })),
       startedAt: now,
-      deadline: now + ROUND_MS,
+      deadline,
       result: 'none',
       answer: '',
     };
@@ -268,8 +475,8 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     setRound(nextRound);
     setClock(now);
     clawsRef.current = {
-      p1: { x: 0.18, grabStart: 0, seenGrab: inputsRef.current.p1?.grabSeq ?? 0, hitThisGrab: false },
-      p2: { x: 0.82, grabStart: 0, seenGrab: inputsRef.current.p2?.grabSeq ?? 0, hitThisGrab: false },
+      p1: { x: clawsRef.current.p1.x, vel: 0, grabStart: 0, seenGrab: inputsRef.current.p1?.grabSeq ?? 0, hitThisGrab: false },
+      p2: { x: clawsRef.current.p2.x, vel: 0, grabStart: 0, seenGrab: inputsRef.current.p2?.grabSeq ?? 0, hitThisGrab: false },
     };
     applyPatch({ status: 'playing', roundIndex: index, round: nextRound, scores: scoresRef.current, winner: '' });
   };
@@ -280,7 +487,8 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
       finalScores.p1 === finalScores.p2 ? 'tie' : finalScores.p1 > finalScores.p2 ? 'p1' : 'p2';
     applyPatch({ status: 'ended', winner, scores: finalScores });
     setPhase('ended');
-    playSound(SINGLE_SOUND_EFFECTS.GAME_OVER);
+    // "Times up" belongs to the final whistle only — a lost round uses the skip cue.
+    playSound(SINGLE_SOUND_EFFECTS.TIMES_UP_WORD, sfxRef.current);
   };
 
   const finishRound = (result: 'timeout' | ClawPlayerId) => {
@@ -298,17 +506,18 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
     if (result === 'timeout') {
       showBanner({ tone: 'neutral', text: t.host.timeout(answer) });
-      playSound(SINGLE_SOUND_EFFECTS.TIMES_UP_WORD);
+      playSound(SKIP_SOUNDS, sfxRef.current);
     } else {
       showBanner({ tone: 'good', text: t.host.correct(playerName(result)) });
-      playSound(CORRECT_SOUNDS);
+      playSound(CORRECT_SOUNDS, sfxRef.current);
     }
   };
 
   const advanceRound = () => {
     const current = roundRef.current;
     if (!current) return;
-    if (current.index >= roundsRef.current.length) {
+    const outOfTime = gameEndsAtRef.current > 0 && Date.now() >= gameEndsAtRef.current;
+    if (outOfTime || current.index >= roundsRef.current.length) {
       finishGame();
       return;
     }
@@ -327,7 +536,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     setScores(scoresRef.current);
     applyPatch({ scores: scoresRef.current });
     showBanner({ tone: 'bad', text: t.host.wrong(playerName(player)) }, 1500);
-    playSound(SKIP_SOUNDS);
+    playSound(SKIP_SOUNDS, sfxRef.current);
   };
 
   const resolveRef = useRef(resolveGrab);
@@ -356,10 +565,20 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
   };
 
   const startGame = () => {
+    const active = settingsRef.current;
+    const rounds = buildClawRounds(plannedRoundCount(active));
+    if (rounds.length === 0) {
+      setErrorText(t.host.noRounds);
+      setPhase('error');
+      return;
+    }
+    roundsRef.current = rounds;
+    roundMsRef.current = active.roundSeconds * 1000;
+    gameEndsAtRef.current = Date.now() + active.totalSeconds * 1000;
     setScores({ p1: 0, p2: 0 });
     scoresRef.current = { p1: 0, p2: 0 };
     setOffline(false);
-    playSound(SINGLE_SOUND_EFFECTS.START_GAME_SOUND);
+    playSound(SINGLE_SOUND_EFFECTS.START_GAME_SOUND, sfxRef.current);
     setPhase('playing');
     beginRound(1);
   };
@@ -401,7 +620,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     }
   }, [phase, round?.index]);
 
-  // ── Clock: deadline and the pause between rounds ──────────────────────────
+  // ── Clock: round deadline, total play time and the pause between rounds ───
   useEffect(() => {
     if (phase !== 'playing') return;
     const id = window.setInterval(() => {
@@ -468,7 +687,19 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
           const claw = clawsRef.current[player];
           const input = inputsRef.current[player];
           const dir = clamp(input?.dir ?? 0, -1, 1);
-          claw.x = clamp(claw.x + dir * CLAW_SPEED * dt, 0.06, 0.94);
+
+          // Ease toward the held direction instead of snapping to full speed: the claw
+          // glides away and coasts to a stop, which reads far smoother on a projector
+          // than a hard start/stop driven by a network-lagged button press.
+          // A reversal gets extra grip so flipping left→right still feels immediate
+          // instead of the claw drifting through a long brake.
+          const targetVel = dir * CLAW_MAX_SPEED;
+          const reversing = dir !== 0 && claw.vel !== 0 && Math.sign(claw.vel) !== dir;
+          const rate = dir === 0 ? CLAW_FRICTION : reversing ? CLAW_ACCEL * 2.6 : CLAW_ACCEL;
+          claw.vel += (targetVel - claw.vel) * Math.min(1, rate * dt);
+          if (Math.abs(claw.vel) < 0.001) claw.vel = 0;
+          claw.x = clamp(claw.x + claw.vel * dt, 0.04, 0.96);
+          if (claw.x <= 0.04 || claw.x >= 0.96) claw.vel = 0;
 
           const seq = input?.grabSeq ?? 0;
           if (seq > claw.seenGrab) {
@@ -486,7 +717,13 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
               claw.grabStart = 0;
               claw.hitThisGrab = false;
             } else {
-              extension = Math.sin(Math.PI * Math.min(1, Math.max(0, progress))) * (height * 0.5 - 30);
+              // The arm now reaches the opposite rail — a full-height sweep, so a claw
+              // sitting anywhere on its rail can pick a bubble near the other side.
+              // Smoothstep instead of sin: the arm eases out of the rail, peaks in the
+              // middle and settles before retracting, with no velocity jump at either end.
+              const p = clamp(progress, 0, 1);
+              const eased = p * p * (3 - 2 * p);
+              extension = eased * Math.max(0, height - 64);
               if (!claw.hitThisGrab && !solvedRef.current) {
                 const tipX = claw.x * width;
                 const tipY = player === 'p1' ? 30 + extension : height - 30 - extension;
@@ -538,6 +775,12 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     return { p1: build(1), p2: build(2) };
   }, [code, joinBase]);
 
+  // One loop for the whole session; rolling a file per render would restart it constantly.
+  const musicUrl = useMemo(
+    () => GAME_MUSIC_URL[Math.floor(Math.random() * GAME_MUSIC_URL.length)],
+    [],
+  );
+
   const shareWarning =
     typeof window !== 'undefined' &&
     (window.location.protocol === 'file:' ||
@@ -549,29 +792,38 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
   const connectedCount = Number(Boolean(inputs.p1)) + Number(Boolean(inputs.p2));
   const winnerLabel =
-    scores.p1 === scores.p2 ? t.host.tie : t.host.winner(scores.p1 > scores.p2 ? t.host.player1 : t.host.player2);
+    scores.p1 === scores.p2
+      ? t.host.tie
+      : t.host.winner(scores.p1 > scores.p2 ? t.host.player1 : t.host.player2);
 
   const secondsLeft = round ? Math.max(0, Math.ceil((round.deadline - clock) / 1000)) : 0;
   const timePct = round && round.deadline > round.startedAt
     ? clamp(((round.deadline - clock) / (round.deadline - round.startedAt)) * 100, 0, 100)
     : 0;
+  const totalLeftMs = gameEndsAtRef.current > 0 ? Math.max(0, gameEndsAtRef.current - clock) : 0;
 
   const renderScoreBox = (player: ClawPlayerId) => (
     <div
       className="flex min-w-[92px] flex-col items-center justify-center rounded-[var(--r-md)] border-2 px-3 py-1.5"
-      style={{ borderColor: PLAYER_COLOR[player], background: PLAYER_TINT[player] }}
+      style={{ borderColor: playerColor(player), background: `${playerColor(player)}14` }}
     >
-      <span className="text-[0.62rem] font-bold uppercase tracking-[0.12em]" style={{ color: PLAYER_COLOR[player] }}>
+      <span
+        className="text-[0.62rem] font-bold uppercase tracking-[0.12em]"
+        style={{ color: playerColor(player) }}
+      >
         {player === 'p1' ? t.host.player1 : t.host.player2}
       </span>
-      <span className="text-xl font-extrabold tabular-nums leading-tight" style={{ color: PLAYER_COLOR[player] }}>
+      <span
+        className="text-xl font-extrabold tabular-nums leading-tight"
+        style={{ color: playerColor(player) }}
+      >
         {scores[player]}
       </span>
     </div>
   );
 
   const renderClaw = (player: ClawPlayerId) => {
-    const color = PLAYER_COLOR[player];
+    const color = playerColor(player);
     const label = player === 'p1' ? 'P1' : 'P2';
     return (
       <div
@@ -646,69 +898,104 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
   if (phase === 'lobby') {
     return (
-      <div className="wc-theme flex h-screen w-full flex-col items-center justify-center overflow-y-auto bg-[var(--page-bg)] px-4 py-6 text-[var(--wn-12)]">
-        <header className="max-w-2xl text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wa-5)] bg-[var(--wa-2)] px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--wa-11)]">
-            <span className="wc-live-dot" />
-            {t.host.liveBadge}
-          </span>
-          <h1 className="mt-3 text-3xl font-bold sm:text-4xl">{t.host.title}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-[var(--wn-10)]">{t.host.subtitle}</p>
-          <p className="mt-3 text-sm font-semibold text-[var(--wn-12)]">{t.host.lobbyTitle}</p>
-          <p className="text-xs leading-relaxed text-[var(--wn-9)]">{t.host.lobbyBody}</p>
-        </header>
+      <div className="wc-theme h-screen w-full overflow-y-auto bg-[var(--page-bg)] text-[var(--wn-12)]">
+        <BackgroundMusicPlayer
+          volume={(settings.musicVolume / 100) * MUSIC_GAIN_SETUP}
+          musicUrl={musicUrl}
+          loop
+        />
+        <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col gap-5 px-4 py-6 sm:px-6 lg:py-8">
+          <header className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--wa-5)] bg-[var(--wa-2)] px-3 py-1 text-[0.7rem] font-bold uppercase tracking-[0.14em] text-[var(--wa-11)]">
+                <span className="wc-live-dot" />
+                {t.host.liveBadge}
+              </span>
+              <h1 className="mt-3 text-2xl font-bold sm:text-3xl">{t.host.title}</h1>
+              <p className="mt-1 max-w-xl text-sm leading-relaxed text-[var(--wn-10)]">
+                {t.host.subtitle}
+              </p>
+            </div>
+            <div className="rounded-[var(--r-md)] border border-[var(--wn-4)] bg-[var(--card-bg)] px-4 py-2 text-right">
+              <p className="text-[0.6rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)]">
+                {t.host.roomCode}
+              </p>
+              <p className="mt-0.5 text-xl font-extrabold tracking-[0.3em]">{code}</p>
+            </div>
+          </header>
 
-        <div className="mt-5 grid w-full max-w-3xl gap-4 sm:grid-cols-2">
-          {(['p1', 'p2'] as ClawPlayerId[]).map((player) => {
-            const joined = Boolean(inputs[player]);
-            const color = PLAYER_COLOR[player];
-            return (
-              <div key={player} className="wc-card flex flex-col items-center gap-3 p-4">
-                <div className="flex w-full items-center justify-between gap-2">
-                  <span className="text-sm font-bold" style={{ color }}>
-                    {player === 'p1' ? t.host.player1 : t.host.player2}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold ${
-                      joined ? 'bg-[var(--wa-2)] text-[var(--wa-11)]' : 'bg-[var(--wn-3)] text-[var(--wn-9)]'
-                    }`}
-                  >
-                    {joined ? t.host.joined : t.host.waiting}
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+            <div className="flex flex-col gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
+                {CLAW_PLAYERS.map((player) => {
+                  const joined = Boolean(inputs[player]);
+                  const color = playerColor(player);
+                  return (
+                    <div key={player} className="wc-card flex flex-col items-center gap-3 p-4">
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span className="text-sm font-bold" style={{ color }}>
+                          {playerName(player)}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-[0.65rem] font-semibold ${
+                            joined ? 'bg-[var(--wa-2)] text-[var(--wa-11)]' : 'bg-[var(--wn-3)] text-[var(--wn-9)]'
+                          }`}
+                        >
+                          {joined ? t.host.joined : t.host.waiting}
+                        </span>
+                      </div>
+                      <div
+                        className="w-full max-w-[220px] rounded-[var(--r-md)] border-2 bg-white p-2 [&_svg]:h-auto [&_svg]:w-full"
+                        style={{ borderColor: color }}
+                        // The QR library emits a self-contained SVG string.
+                        dangerouslySetInnerHTML={{ __html: qrSvgs ? qrSvgs[player] : '' }}
+                      />
+                      <p className="text-center text-[0.7rem] leading-snug text-[var(--wn-9)]">
+                        {t.host.scanHint}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="wc-card flex flex-col gap-3 p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <p className="text-sm font-bold text-[var(--wn-12)]">{t.host.lobbyTitle}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--wn-9)]">{t.host.lobbyBody}</p>
+                  </div>
+                  <span className="text-xs font-semibold tabular-nums text-[var(--wn-9)]">
+                    {connectedCount}/2
                   </span>
                 </div>
-                <div
-                  className="w-[min(46vw,220px)] rounded-[var(--r-md)] border-2 bg-white p-2 [&_svg]:h-auto [&_svg]:w-full"
-                  style={{ borderColor: color }}
-                  // The QR library emits a self-contained SVG string.
-                  dangerouslySetInnerHTML={{ __html: qrSvgs ? qrSvgs[player] : '' }}
-                />
-                <p className="text-center text-[0.7rem] leading-snug text-[var(--wn-9)]">{t.host.scanHint}</p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    className="wc-btn wc-btn-primary"
+                    disabled={connectedCount === 0}
+                    onClick={startGame}
+                  >
+                    <Icon name="play" size={16} />
+                    {connectedCount === 0 ? t.host.startWaiting : t.host.start}
+                  </button>
+                  <button type="button" className="wc-btn wc-btn-secondary" onClick={handleExit}>
+                    {t.host.closeRoom}
+                  </button>
+                </div>
               </div>
-            );
-          })}
-        </div>
+            </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-[var(--wn-9)]">
-          <span>
-            {t.host.roomCode}: <b className="tracking-[0.3em] text-[var(--wn-12)]">{code}</b>
-          </span>
-          {shareWarning && <span className="font-semibold text-rose-700">{shareWarningText}</span>}
-          {offline && <span className="font-semibold text-rose-700">{t.host.createFailed}</span>}
-        </div>
+            <ClawSettingsPanel
+              settings={settings}
+              onChange={updateSettings}
+              onReset={resetSettings}
+            />
+          </div>
 
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            className="wc-btn wc-btn-primary"
-            disabled={connectedCount === 0}
-            onClick={startGame}
-          >
-            <Icon name="play" size={16} />
-            {connectedCount === 0 ? t.host.startWaiting : t.host.start}
-          </button>
-          <button type="button" className="wc-btn wc-btn-secondary" onClick={handleExit}>
-            {t.host.closeRoom}
-          </button>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[var(--wn-9)]">
+            {shareWarning && <span className="font-semibold text-rose-700">{shareWarningText}</span>}
+            {offline && <span className="font-semibold text-rose-700">{t.host.createFailed}</span>}
+          </div>
         </div>
       </div>
     );
@@ -741,6 +1028,12 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
   return (
     <div className="wc-theme flex h-screen w-full flex-col overflow-hidden bg-[var(--page-bg)] text-[var(--wn-12)]">
+      <BackgroundMusicPlayer
+        volume={(settings.musicVolume / 100) * MUSIC_GAIN_GAME}
+        musicUrl={musicUrl}
+        loop
+      />
+
       {/* Top HUD — meaning on the left, one score box per player, exactly like the sketch. */}
       <div className="flex items-stretch gap-2 px-3 pt-3 sm:gap-3 sm:px-4">
         <div className="wc-card flex min-w-0 flex-1 flex-col justify-center px-4 py-2 sm:px-5">
@@ -765,7 +1058,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
       {/* Round + clock strip. */}
       <div className="mt-2 flex items-center gap-3 px-3 sm:px-4">
         <span className="shrink-0 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[var(--wn-9)]">
-          {round ? t.host.roundLabel(round.index, roundsRef.current.length) : ''}
+          {round ? t.host.roundOnly(round.index) : ''}
         </span>
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-[var(--wn-3)]">
           <span
@@ -782,10 +1075,16 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
         >
           {solved ? '—' : `${secondsLeft}s`}
         </span>
+        <span className="shrink-0 rounded-full border border-[var(--wn-4)] px-2.5 py-0.5 text-[0.68rem] font-semibold tabular-nums text-[var(--wn-10)]">
+          {t.host.totalLeft(formatClock(totalLeftMs))}
+        </span>
       </div>
 
-      {/* Top rail. */}
-      <div className="mx-3 mt-1 h-1.5 rounded-full bg-[#f97316] sm:mx-4" />
+      {/* Top rail — tinted in Player 1's colour so the two sides read instantly. */}
+      <div
+        className="mx-3 mt-1 h-1.5 rounded-full sm:mx-4"
+        style={{ background: playerColor('p1'), opacity: 0.85 }}
+      />
 
       {/* Playfield. */}
       <div ref={fieldRef} className="relative mx-3 my-1 min-h-0 flex-1 overflow-hidden sm:mx-4">
@@ -842,8 +1141,11 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
         )}
       </div>
 
-      {/* Bottom rail. */}
-      <div className="mx-3 h-1.5 rounded-full bg-[#f97316] sm:mx-4" />
+      {/* Bottom rail — Player 2's colour. */}
+      <div
+        className="mx-3 h-1.5 rounded-full sm:mx-4"
+        style={{ background: playerColor('p2'), opacity: 0.85 }}
+      />
 
       <div className="flex items-center justify-between gap-3 px-3 py-2 text-[0.68rem] text-[var(--wn-9)] sm:px-4">
         <span className="truncate">{t.host.hint}</span>

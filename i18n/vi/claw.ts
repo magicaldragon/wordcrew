@@ -28,6 +28,8 @@ export const claw = {
     start: 'Bắt đầu',
     startWaiting: 'Chờ cả hai điện thoại',
     roundLabel: (round: number, total: number) => `Vòng ${round} / ${total}`,
+    roundOnly: (round: number) => `Vòng ${round}`,
+    totalLeft: (clock: string) => `còn ${clock}`,
     points: 'điểm',
     exit: 'Về mục Luyện từ',
     closeRoom: 'Đóng phòng',
@@ -70,5 +72,18 @@ export const claw = {
     firebaseMissing: 'Trang này không kết nối được phòng. Kiểm tra mạng.',
     winner: (player: string) => `${player} thắng`,
     tie: 'Hai người hoà nhau',
+  },
+
+  settings: {
+    title: 'Cài đặt trò chơi',
+    subtitle: 'Chỉnh trước khi gắp — cả ván sẽ dùng đúng những lựa chọn này.',
+    roundTime: 'Thời gian tối đa mỗi vòng',
+    seconds: (seconds: number) => `${seconds} giây`,
+    totalTime: 'Tổng thời gian chơi',
+    minutes: (minutes: number) => `${minutes} phút`,
+    music: 'Nhạc nền',
+    sfx: 'Hiệu ứng âm thanh',
+    colors: 'Màu hai người chơi',
+    reset: 'Khôi phục mặc định',
   },
 };

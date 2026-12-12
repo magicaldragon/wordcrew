@@ -67,6 +67,11 @@ export const dashboard = {
     sampleClue: 'It warns ships away from the rocks at night.',
     sampleRound: 'Round 3 of 8',
 
+    modesTitle: 'Pick a mode',
+    modesBody: 'Pass one screen around the room, or hand a phone to each player.',
+    notesTitle: 'Built for the classroom',
+    livePill: 'Live',
+
     statsAria: 'What is in the box',
     stats: { words: 'Words ready', packs: 'CEFR packs', modes: 'Practice modes' },
     chips: {

@@ -56,6 +56,12 @@ export interface ClawScores {
   p2: number;
 }
 
+/** Màu hai cần gắp do giáo viên chọn trong phần cài đặt của phòng. */
+export interface ClawColors {
+  p1: string;
+  p2: string;
+}
+
 export interface ClawRoom {
   code: string;
   status: 'lobby' | 'playing' | 'ended';
@@ -65,6 +71,7 @@ export interface ClawRoom {
   totalRounds: number;
   scores: ClawScores;
   joined: { p1: boolean; p2: boolean };
+  colors: ClawColors;
   round: ClawRound | null;
   winner: '' | ClawPlayerId | 'tie';
 }
@@ -105,7 +112,7 @@ const inputRef = (code: string, player: ClawPlayerId) => {
   return doc(db, COLLECTION, normalizeClawCode(code), 'inputs', player === 'p1' ? '1' : '2');
 };
 
-const initialRoom = (code: string, totalRounds: number): ClawRoom => {
+const initialRoom = (code: string, totalRounds: number, colors: ClawColors): ClawRoom => {
   const now = Date.now();
   return {
     code,
@@ -116,20 +123,21 @@ const initialRoom = (code: string, totalRounds: number): ClawRoom => {
     totalRounds,
     scores: { p1: 0, p2: 0 },
     joined: { p1: false, p2: false },
+    colors,
     round: null,
     winner: '',
   };
 };
 
 /** Creates a room and returns its code. Retries on the (very unlikely) code collision. */
-export const createClawRoom = async (totalRounds = CLAW_ROUNDS): Promise<string> => {
+export const createClawRoom = async (totalRounds: number, colors: ClawColors): Promise<string> => {
   if (!db) throw new Error('Firebase is not configured');
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const code = randomCode();
     const ref = doc(db, COLLECTION, code);
     const snapshot = await getDoc(ref);
     if (snapshot.exists()) continue;
-    await setDoc(ref, initialRoom(code, totalRounds));
+    await setDoc(ref, initialRoom(code, totalRounds, colors));
     return code;
   }
   throw new Error('Could not allocate a room code');

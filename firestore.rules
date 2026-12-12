@@ -556,7 +556,7 @@ service cloud.firestore {
     function isValidClawRound(r) {
       return r == null || (r is map
         && r.keys().hasOnly(['index', 'meaning', 'options', 'startedAt', 'deadline', 'result', 'answer'])
-        && r.index is number && r.index >= 1 && r.index <= 50
+        && r.index is number && r.index >= 1 && r.index <= 200
         && r.meaning is string && r.meaning.size() <= 80
         && r.options is list && r.options.size() <= 4
         && r.startedAt is number
@@ -572,18 +572,28 @@ service cloud.firestore {
         && s.p2 is number && s.p2 >= -100000 && s.p2 <= 100000;
     }
 
+    // Hai màu áo của người chơi do host chọn trong Settings. Chỉ cần là chuỗi màu
+    // ngắn (#rrggbb), không cần đúng bảng màu của client.
+    function isValidClawColors(c) {
+      return c is map
+        && c.keys().hasOnly(['p1', 'p2'])
+        && c.p1 is string && c.p1.size() > 0 && c.p1.size() <= 9
+        && c.p2 is string && c.p2.size() > 0 && c.p2.size() <= 9;
+    }
+
     function isValidClawRoom(data) {
-      return data.keys().hasOnly(['code', 'status', 'createdAt', 'updatedAt', 'roundIndex', 'totalRounds', 'scores', 'joined', 'round', 'winner'])
+      return data.keys().hasOnly(['code', 'status', 'createdAt', 'updatedAt', 'roundIndex', 'totalRounds', 'scores', 'joined', 'colors', 'round', 'winner'])
         && data.code is string && data.code.size() == 6
         && data.status in ['lobby', 'playing', 'ended']
         && data.createdAt is number
         && data.updatedAt is number
-        && data.roundIndex is number && data.roundIndex >= 0 && data.roundIndex <= 50
-        && data.totalRounds is number && data.totalRounds >= 1 && data.totalRounds <= 20
+        && data.roundIndex is number && data.roundIndex >= 0 && data.roundIndex <= 200
+        && data.totalRounds is number && data.totalRounds >= 1 && data.totalRounds <= 200
         && isValidClawScores(data.scores)
         && data.joined is map
         && data.joined.keys().hasOnly(['p1', 'p2'])
         && data.joined.p1 is bool && data.joined.p2 is bool
+        && isValidClawColors(data.colors)
         && isValidClawRound(data.round)
         && data.winner in ['', 'p1', 'p2', 'tie'];
     }
