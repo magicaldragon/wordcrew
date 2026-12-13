@@ -296,23 +296,87 @@
   color: var(--wa-11);
 }
 
-/* Mobile nav is a horizontally scrollable row — the fade hints there is more. */
-.wc-nav-fade {
-  position: relative;
+/* ── Phone nav — one centred picker instead of a sideways-scrolling rail ──── */
+.wc-nav-picker {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--wn-4);
+  border-radius: var(--r-md);
+  background: var(--card-bg);
+  color: var(--wn-12);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: var(--elev-1);
 }
-.wc-nav-fade::after {
-  content: '';
+.wc-nav-picker:hover {
+  border-color: var(--wa-5);
+}
+.wc-nav-picker:focus-visible {
+  outline: 2px solid var(--wa-8);
+  outline-offset: 2px;
+}
+.wc-nav-picker-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+  border-radius: 0.55rem;
+  background: var(--wa-2);
+  color: var(--wa-11);
+}
+.wc-nav-picker-caret {
+  margin-left: auto;
+  color: var(--wn-9);
+  transition: transform 180ms var(--ease-out);
+}
+.wc-nav-picker[aria-expanded='true'] .wc-nav-picker-caret {
+  transform: rotate(180deg);
+}
+.wc-nav-menu {
   position: absolute;
-  inset-block: 0;
+  left: 0;
   right: 0;
-  width: 2rem;
-  pointer-events: none;
-  background: linear-gradient(to right, transparent, var(--rail-bg));
+  top: calc(100% + 0.4rem);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.35rem;
+  border: 1px solid var(--wn-4);
+  border-radius: var(--r-lg);
+  background: var(--card-bg);
+  box-shadow: var(--elev-3);
 }
-@media (min-width: 768px) {
-  .wc-nav-fade::after {
-    display: none;
-  }
+.wc-nav-option {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--wn-10);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.wc-nav-option:hover {
+  background: var(--wn-2);
+  color: var(--wn-12);
+}
+.wc-nav-option[aria-current='page'] {
+  background: var(--wa-2);
+  border-color: var(--wa-4);
+  color: var(--wa-11);
 }
 
 /* ── Text helpers ────────────────────────────────────────────────────────── */
@@ -347,43 +411,232 @@
   background: var(--wn-7);
 }
 
-/* ── Home hero ───────────────────────────────────────────────────────────────
-   Restraint: the "sample round" card is the one bold element on the page. The
-   hero shell around it stays deliberately quiet so the card carries the focus —
-   gradient-only, no images, so the portal stays crisp and works offline. */
-.wc-hero {
+/* ══ Activity worlds ══════════════════════════════════════════════════════════
+   Each activity owns a full-width "world" instead of sharing one repeated card.
+   WordCrew is a warm paper workshop; Claw Words is a dark arcade cabinet. The
+   two never borrow each other's palette, so they read as separate products. */
+.wc-world {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
+  padding: 1.5rem;
   border: 1px solid var(--wn-4);
   border-radius: var(--r-xl);
-  background: var(--card-bg);
-  box-shadow: var(--elev-3);
 }
 
-/* A round in play — the most characteristic thing in the game's world. */
-.wc-round {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
-  border: 1px solid var(--wa-4);
-  border-radius: var(--r-lg);
+/* WordCrew — a sheet of paper on the desk: dot grid, warm washes, hand-drawn frame. */
+.wc-world-wordcrew {
   background:
-    radial-gradient(130% 130% at 100% 0%, var(--wa-2) 0%, transparent 62%),
+    radial-gradient(90% 120% at 88% -12%, var(--wa-2) 0%, transparent 58%),
+    radial-gradient(70% 90% at 0% 108%, var(--wn-2) 0%, transparent 55%),
     var(--card-bg);
-  box-shadow: var(--elev-2);
+  box-shadow: var(--elev-3);
 }
-.wc-round-word {
-  font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+.wc-world-wordcrew::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(var(--wn-4) 0.6px, transparent 0.6px);
+  background-size: 18px 18px;
+  opacity: 0.55;
+}
+.wc-world-wordcrew::after {
+  content: '';
+  position: absolute;
+  inset: 0.6rem;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px dashed var(--wa-5);
+  border-radius: calc(var(--r-xl) - 6px);
+  opacity: 0.4;
+}
+
+/* Claw Words — the cabinet room: deep teal ink, mint light, amber coin glint. */
+.wc-world-claw {
+  --claw-panel: #0b1a22;
+  --claw-ink: #e8fbff;
+  --claw-muted: #93b6c0;
+  --claw-line: rgba(94, 234, 212, 0.18);
+  --claw-accent: #5eead4;
+  --claw-amber: #f6c56b;
+  color: var(--claw-ink);
+  border-color: rgba(94, 234, 212, 0.22);
+  background:
+    radial-gradient(120% 140% at 82% 0%, rgba(94, 234, 212, 0.14) 0%, transparent 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(246, 197, 107, 0.1) 0%, transparent 60%),
+    linear-gradient(160deg, #0d2029 0%, #071219 100%);
+  box-shadow: var(--elev-4);
+}
+.wc-world-claw::after {
+  content: '';
+  position: absolute;
+  inset: 0.6rem;
+  z-index: -1;
+  pointer-events: none;
+  border: 1px dashed rgba(94, 234, 212, 0.22);
+  border-radius: calc(var(--r-xl) - 6px);
+}
+
+/* Shared header row — an identity plate, not a section title. */
+.wc-world-head {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding-bottom: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px dashed var(--wn-4);
+}
+.wc-world-claw .wc-world-head {
+  border-bottom-color: var(--claw-line);
+}
+.wc-world-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: none;
+  border-radius: 0.9rem;
+  border: 1px solid var(--wa-4);
+  background: linear-gradient(150deg, var(--wa-2), var(--wa-1));
+  color: var(--wa-11);
+  box-shadow: var(--elev-1);
+  transform: rotate(-4deg);
+}
+.wc-world-mark-wordcrew {
+  border-radius: 0.9rem 0.9rem 0.9rem 0.35rem;
+}
+.wc-world-mark-claw {
+  border-color: rgba(94, 234, 212, 0.4);
+  background: radial-gradient(circle at 30% 20%, rgba(94, 234, 212, 0.35), rgba(94, 234, 212, 0.06));
+  color: var(--claw-accent);
+  box-shadow: 0 0 0 1px rgba(94, 234, 212, 0.08), 0 6px 18px rgba(0, 0, 0, 0.35);
+  transform: rotate(4deg);
+}
+.wc-world-name {
+  font-family: 'Orbitron', 'Exo 2', sans-serif;
+  font-size: 0.9rem;
   font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--wn-12);
 }
-.wc-round-clue {
-  font-size: 0.95rem;
-  line-height: 1.5;
+.wc-world-claw .wc-world-name {
+  color: var(--claw-ink);
+}
+.wc-world-kicker {
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--wn-9);
+}
+.wc-world-claw .wc-world-kicker {
+  color: var(--claw-muted);
+}
+.wc-world-title {
+  font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+  font-weight: 800;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: var(--wn-12);
+  text-wrap: balance;
+}
+.wc-world-claw .wc-world-title {
+  color: var(--claw-ink);
+}
+.wc-world-copy {
+  margin-top: 0.6rem;
+  max-width: 46ch;
+  font-size: 0.92rem;
+  line-height: 1.65;
   color: var(--wn-10);
+}
+.wc-world-claw .wc-world-copy {
+  color: var(--claw-muted);
+}
+.wc-world-tag {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--wn-5);
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--wn-10);
+}
+.dark .wc-world-tag {
+  border-color: var(--wn-7);
+}
+
+/* Today's Challenge as a torn paper ticket, tilted like it was stuck on by hand. */
+.wc-daily-ticket {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+  max-width: 26rem;
+  padding: 0.8rem 1rem;
+  border: 1px dashed var(--wa-5);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 160% at 100% 0%, var(--wa-2), transparent 70%),
+    var(--card-bg);
+  transform: rotate(-0.6deg);
+}
+.wc-daily-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+  border-radius: 0.75rem;
+  border: 1px solid var(--wa-4);
+  background: var(--wa-2);
+  color: var(--wa-11);
+  box-shadow: var(--elev-1);
+  transform: rotate(-6deg);
+}
+
+/* Claw Words header pill + chips, all cut from the same mint glass. */
+.wc-claw-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.65rem;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  border-radius: 9999px;
+  background: rgba(94, 234, 212, 0.1);
+  color: #aef7e8;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.wc-claw-live .wc-live-dot {
+  background: var(--claw-accent);
+  box-shadow: 0 0 8px rgba(94, 234, 212, 0.9);
+}
+.wc-claw-chip {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid rgba(94, 234, 212, 0.25);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #bfe9f2;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.wc-btn-claw {
+  background: linear-gradient(180deg, #7df3dd, #35c9ae);
+  color: #04231f;
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 10px 24px rgba(53, 201, 174, 0.28), var(--elev-1);
+}
+.wc-btn-claw:hover:not(:disabled) {
+  background: linear-gradient(180deg, #8ff7e4, #3ed6ba);
+  box-shadow: 0 14px 30px rgba(53, 201, 174, 0.4);
 }
 
 /* One small live indicator — the only looping motion in the portal. */
@@ -407,40 +660,679 @@
   }
 }
 
-/* Quiet proof row — real counts, no card chrome competing with the hero. */
-.wc-stats {
-  display: flex;
-}
-.wc-stat {
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 0 1.25rem;
-  border-left: 1px solid var(--wn-4);
-}
-.wc-stat:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-/* Cover art for the featured game tile — layered gradients, no network request. */
-.wc-cover {
+/* ══ WordCrew poster — a doodled desk with the round card front and centre ═══ */
+.wc-art {
   position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(120% 140% at 12% 8%, var(--wa-5) 0%, transparent 55%),
-    radial-gradient(110% 120% at 88% 20%, var(--wa-3) 0%, transparent 60%),
-    linear-gradient(150deg, var(--wa-2) 0%, var(--wn-2) 72%);
+  min-width: 0;
 }
-.wc-cover::after {
+.wc-art-wordcrew {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 19rem;
+  padding: 1.9rem 1.4rem;
+  overflow: hidden;
+  border: 1px solid var(--wa-4);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(120% 120% at 12% 0%, var(--wa-3) 0%, transparent 55%),
+    radial-gradient(100% 120% at 100% 100%, var(--wn-3) 0%, transparent 60%),
+    linear-gradient(155deg, var(--wa-1), var(--wn-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), var(--elev-2);
+}
+.wc-art-wordcrew::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
   background-image: repeating-linear-gradient(
     115deg,
-    rgba(255, 255, 255, 0.07) 0 2px,
-    transparent 2px 9px
+    rgba(15, 140, 58, 0.06) 0 1px,
+    transparent 1px 14px
   );
+}
+.dark .wc-art-wordcrew {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), var(--elev-2);
+}
+
+/* Two paper sheets peek out behind the live round card. */
+.wc-art-card {
+  border-radius: var(--r-lg);
+}
+.wc-art-card-back,
+.wc-art-card-mid {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(78%, 20rem);
+  height: 74%;
+  pointer-events: none;
+}
+.wc-art-card-back {
+  border: 1px solid var(--wn-4);
+  background: var(--wn-3);
+  transform: translate(-50%, -50%) rotate(-5deg) translate(-10px, 6px);
+  box-shadow: var(--elev-1);
+}
+.wc-art-card-mid {
+  border: 1px solid var(--wa-4);
+  background: var(--wa-2);
+  transform: translate(-50%, -50%) rotate(2.5deg) translate(8px, -4px);
+  box-shadow: var(--elev-1);
+}
+.wc-art-card-front {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 21rem);
+  padding: 1.15rem 1.15rem 0.9rem;
+  border: 1px solid var(--wn-4);
+  background: var(--card-bg);
+  box-shadow: var(--elev-3);
+  transform: rotate(-1.2deg);
+}
+.wc-art-tape {
+  position: absolute;
+  top: -0.55rem;
+  left: 50%;
+  width: 4.6rem;
+  height: 1.3rem;
+  background: linear-gradient(180deg, rgba(246, 197, 107, 0.6), rgba(246, 197, 107, 0.34));
+  border-right: 1px dashed rgba(255, 255, 255, 0.45);
+  border-left: 1px dashed rgba(255, 255, 255, 0.45);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  transform: translateX(-50%) rotate(-3deg);
+}
+.wc-art-word {
+  margin-top: 0.75rem;
+  font-size: clamp(1.5rem, 3.2vw, 2rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--wn-12);
+}
+.wc-art-clue {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  font-style: italic;
+  line-height: 1.5;
+  color: var(--wn-10);
+}
+.wc-art-token {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--wn-4);
+  border-radius: 0.55rem;
+  background: var(--wn-2);
+  color: var(--wn-10);
+  font-size: 0.7rem;
+  font-weight: 800;
+  box-shadow: var(--elev-1);
+}
+
+/* ══ Claw Words poster — a marquee cabinet with two live claws ══════════════ */
+.wc-art-claw {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 19rem;
+  padding: 1.3rem 1rem;
+  overflow: hidden;
+  border: 1px solid rgba(94, 234, 212, 0.18);
+  border-radius: var(--r-xl);
+  background:
+    radial-gradient(80% 70% at 50% 0%, rgba(94, 234, 212, 0.16), transparent 65%),
+    radial-gradient(70% 60% at 50% 100%, rgba(246, 197, 107, 0.08), transparent 70%),
+    #060f14;
+}
+.wc-claw-cabinet {
+  width: min(100%, 20rem);
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 1.15rem 1.15rem 0.9rem 0.9rem;
+  background: linear-gradient(180deg, #122b36, #0a1a21);
+  box-shadow: 0 22px 44px rgba(0, 0, 0, 0.5), inset 0 2px 0 rgba(255, 255, 255, 0.06);
+}
+.wc-claw-marquee {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.25);
+  background: linear-gradient(180deg, #9ef7e2, #43cdb0);
+  color: #0a2620;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.wc-claw-bulb {
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: none;
+  border-radius: 9999px;
+  background: #06342c;
+  box-shadow: 0 0 0 2px rgba(6, 52, 44, 0.18);
+  animation: wc-claw-bulb 2.2s ease-in-out infinite;
+}
+.wc-claw-bulb:last-child {
+  animation-delay: 1.1s;
+}
+@keyframes wc-claw-bulb {
+  50% {
+    opacity: 0.35;
+  }
+}
+.wc-claw-glass {
+  position: relative;
+  min-height: 12.5rem;
+  margin: 0.7rem 0.7rem 0;
+  padding: 2.6rem 0.85rem 1.4rem;
+  overflow: hidden;
+  border: 1px solid rgba(148, 233, 225, 0.16);
+  border-radius: 0.8rem;
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(120, 240, 230, 0.1), transparent 60%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.01));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), inset 0 14px 30px rgba(0, 0, 0, 0.35);
+}
+.wc-claw-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.06) 45%, transparent 52%);
+}
+.wc-claw-rail {
+  position: absolute;
+  left: 0.55rem;
+  right: 0.55rem;
+  height: 3px;
+  background-image: repeating-linear-gradient(90deg, rgba(148, 233, 225, 0.55) 0 5px, transparent 5px 10px);
+  opacity: 0.55;
+}
+.wc-claw-rail-top {
+  top: 1.35rem;
+}
+.wc-claw-rail-bottom {
+  bottom: 1.1rem;
+}
+.wc-claw-hook {
+  position: absolute;
+  width: 3.2rem;
+  height: 2.6rem;
+  fill: none;
+  stroke: #aefbea;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 3px 10px rgba(94, 234, 212, 0.55));
+  animation: wc-claw-sway 3.4s ease-in-out infinite;
+}
+.wc-claw-hook circle {
+  fill: #aefbea;
+  stroke: none;
+}
+.wc-claw-hook-top {
+  top: 0.4rem;
+  left: 1.4rem;
+  transform-origin: 50% 0;
+}
+.wc-claw-hook-bottom {
+  right: 1.1rem;
+  bottom: 0.6rem;
+  transform: rotate(180deg);
+  animation-name: wc-claw-sway-flip;
+  animation-delay: 1.2s;
+}
+@keyframes wc-claw-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+@keyframes wc-claw-sway-flip {
+  0%,
+  100% {
+    transform: rotate(182deg);
+  }
+  50% {
+    transform: rotate(177.5deg);
+  }
+}
+.wc-claw-stack {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+.wc-claw-meaning {
+  position: relative;
+  padding: 0.55rem 1rem 0.65rem;
+  border: 1px solid rgba(148, 233, 225, 0.3);
+  border-radius: 0.9rem;
+  background: linear-gradient(180deg, rgba(9, 35, 45, 0.9), rgba(6, 24, 31, 0.95));
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  text-align: center;
+}
+.wc-claw-meaning-label {
+  display: block;
+  font-size: 0.55rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(148, 233, 225, 0.75);
+}
+.wc-claw-meaning-word {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #e8fbff;
+}
+.wc-claw-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.wc-claw-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.32rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #c6dde4;
+  font-size: 0.72rem;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+.wc-claw-word.is-answer {
+  border-color: rgba(94, 234, 212, 0.65);
+  background: linear-gradient(180deg, #8ff5e1, #36c9ad);
+  color: #04231f;
+  font-weight: 800;
+  box-shadow: 0 6px 16px rgba(54, 201, 173, 0.4);
+  transform: translateY(-2px) rotate(-1.5deg);
+}
+.wc-claw-base {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.7rem;
+  padding: 0.55rem 0.9rem 0.7rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: linear-gradient(180deg, #0d232c, #081820);
+}
+.wc-claw-slot {
+  flex: 1;
+  height: 0.85rem;
+  border-radius: 0.35rem;
+  background: #031014;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+.wc-claw-coin {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: none;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 32% 28%, #ffe9a8, #f3bd52 55%, #c98d2b);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 -1px 2px rgba(0, 0, 0, 0.25);
+}
+.wc-claw-coin:nth-child(3) {
+  opacity: 0.8;
+  transform: translateY(2px) scale(0.82);
+}
+
+/* ══ Practice gallery — a self-advancing shelf, one activity per screen ══════
+   The section never scrolls: the carousel owns the working area, every slide is
+   exactly one screen, and the track only ever travels rightwards. */
+.wc-shell-games {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.wc-carousel {
+  --wc-card-scale: 1;
+  --wc-claw-scale: 1;
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.wc-carousel-track {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  transition: transform 900ms var(--ease-out);
+  will-change: transform;
+}
+.wc-carousel-slide {
+  display: flex;
+  flex: 0 0 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.wc-carousel-slide > .wc-world {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(0.9rem, 2vh, 1.5rem) clamp(0.9rem, 1.4vw, 1.5rem);
+}
+.wc-carousel .wc-world-head {
+  flex: none;
+  padding-bottom: clamp(0.6rem, 1.6vh, 1rem);
+  margin-bottom: clamp(0.7rem, 2vh, 1.25rem);
+}
+.wc-carousel .wc-world-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: clamp(0.6rem, 1.8vh, 1.5rem);
+  min-height: 0;
+}
+.wc-carousel .wc-world-foot {
+  flex: none;
+  margin-top: clamp(0.6rem, 1.8vh, 1.25rem);
+  padding-top: clamp(0.5rem, 1.4vh, 1rem);
+}
+@media (min-width: 1024px) {
+  .wc-carousel .wc-world-body {
+    display: grid;
+    align-items: center;
+  }
+  .wc-carousel .wc-world-wordcrew .wc-world-body {
+    grid-template-columns: 1.05fr 0.95fr;
+  }
+  .wc-carousel .wc-world-claw .wc-world-body {
+    grid-template-columns: 0.95fr 1.05fr;
+  }
+}
+
+/* The poster is a fixed stage; its artwork scales down to sit inside it. */
+.wc-carousel .wc-art-wordcrew,
+.wc-carousel .wc-art-claw {
+  flex: none;
+  height: clamp(10.5rem, 26vh, 19rem);
+  min-height: 0;
+}
+.wc-carousel .wc-art-wordcrew {
+  padding: 0.55rem 0.9rem;
+}
+.wc-carousel .wc-art-claw {
+  padding: 0.5rem 0.7rem;
+}
+.wc-carousel .wc-art-card-front {
+  transform: rotate(-1.2deg) scale(var(--wc-card-scale));
+  transform-origin: 50% 50%;
+}
+.wc-carousel .wc-claw-cabinet {
+  transform: scale(var(--wc-claw-scale));
+  transform-origin: 50% 50%;
+}
+
+/* Slide dots sit under the card, on the page, never inside the artwork. */
+.wc-carousel-dots {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  padding-top: 0.35rem;
+}
+.wc-carousel-dot {
+  position: relative;
+  width: 1.9rem;
+  height: 1.9rem;
+  flex: none;
+  border-radius: 9999px;
+  background: transparent;
+  touch-action: manipulation;
+}
+.wc-carousel-dot::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 9999px;
+  background: var(--wn-7);
+  transform: translate(-50%, -50%);
+  transition: width 350ms var(--ease-out), background-color 350ms var(--ease-out);
+}
+.wc-carousel-dot:hover::after {
+  background: var(--wa-8);
+}
+.wc-carousel-dot.is-active::after {
+  width: 1.35rem;
+  background: var(--wa-8);
+}
+.wc-carousel-dot:focus-visible {
+  outline: 2px solid var(--wa-8);
+  outline-offset: 1px;
+}
+
+/* Short windows: shrink the stage before the words get cut. */
+@media (max-height: 700px) {
+  .wc-carousel {
+    --wc-card-scale: 0.86;
+    --wc-claw-scale: 0.86;
+  }
+  .wc-carousel .wc-art-wordcrew,
+  .wc-carousel .wc-art-claw {
+    height: clamp(9.5rem, 24vh, 16rem);
+  }
+  .wc-carousel .wc-world-meta {
+    display: none;
+  }
+}
+
+/* Phones and portrait tablets — one column, poster on top, compact rhythm. */
+@media (max-width: 1023px) {
+  .wc-carousel {
+    --wc-card-scale: 0.7;
+    --wc-claw-scale: 0.7;
+  }
+  .wc-carousel .wc-art-wordcrew,
+  .wc-carousel .wc-art-claw {
+    height: clamp(8rem, 22vh, 14rem);
+  }
+  .wc-carousel .wc-art-wordcrew {
+    order: -1;
+  }
+  .wc-carousel .wc-world-body {
+    gap: 0.5rem;
+  }
+  .wc-carousel .wc-world-head {
+    gap: 0.6rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.55rem;
+  }
+  .wc-carousel .wc-world-mark {
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 0.7rem;
+  }
+  .wc-carousel .wc-world-name {
+    font-size: 0.8rem;
+  }
+  .wc-carousel .wc-world-kicker {
+    font-size: 0.66rem;
+  }
+  .wc-carousel .wc-world-title {
+    font-size: clamp(1.28rem, 5vw, 1.6rem);
+  }
+  .wc-carousel .wc-world-copy {
+    margin-top: 0.3rem;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+  .wc-carousel .wc-world-cta {
+    margin-top: 0.9rem;
+  }
+  .wc-carousel .wc-world-tags,
+  .wc-carousel .wc-world-meta {
+    display: none;
+  }
+  .wc-carousel .wc-claw-glass {
+    min-height: 8rem;
+    padding: 1.7rem 0.7rem 0.85rem;
+  }
+  .wc-carousel .wc-claw-stack {
+    gap: 0.5rem;
+  }
+  .wc-carousel .wc-claw-base {
+    margin-top: 0.55rem;
+    padding: 0.45rem 0.8rem 0.55rem;
+  }
+}
+
+/* Phone heights: the poster steps down and the daily ticket gives way to the pitch. */
+@media (max-width: 1023px) and (max-height: 860px) {
+  .wc-shell-games {
+    padding: 0.8rem 0.85rem;
+  }
+  .wc-carousel .wc-world-foot {
+    margin-top: 0.5rem;
+    padding-top: 0.45rem;
+  }
+  .wc-carousel .wc-daily-ticket {
+    display: none;
+  }
+  /* A 52px button is the desktop size; phones get a 44px one so the CTA keeps
+     clear of the footer. */
+  .wc-carousel .wc-btn {
+    min-height: 44px;
+    padding: 0.6rem 1.3rem;
+    font-size: 0.98rem;
+  }
+  .wc-carousel .wc-icon-btn {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+@media (max-width: 1023px) and (max-height: 790px) {
+  .wc-carousel {
+    --wc-card-scale: 0.64;
+    --wc-claw-scale: 0.62;
+  }
+  .wc-carousel .wc-art-wordcrew,
+  .wc-carousel .wc-art-claw {
+    height: clamp(8rem, 22vh, 12rem);
+  }
+  .wc-carousel .wc-world-body {
+    gap: 0.4rem;
+  }
+  .wc-carousel .wc-world-cta {
+    margin-top: 0.65rem;
+  }
+  .wc-carousel .wc-world-copy {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  /* Dots give their height back to the slide on short screens. */
+  .wc-carousel-dots {
+    padding-top: 0;
+  }
+  .wc-carousel-dot {
+    width: 1.6rem;
+    height: 1.6rem;
+  }
+  .wc-carousel-dot.is-active::after {
+    width: 1.1rem;
+  }
+}
+
+/* Shortest phones — identity, poster, title, play and numbers stay; the pitch
+   paragraph folds away so nothing below the fold is lost. */
+@media (max-width: 1023px) and (max-height: 720px) {
+  .wc-carousel {
+    --wc-card-scale: 0.62;
+    --wc-claw-scale: 0.6;
+  }
+  .wc-carousel .wc-art-wordcrew,
+  .wc-carousel .wc-art-claw {
+    height: clamp(8rem, 23vh, 11rem);
+  }
+  .wc-carousel .wc-world-cta {
+    margin-top: 0.55rem;
+  }
+  .wc-carousel .wc-world-title {
+    font-size: clamp(1.18rem, 4.6vw, 1.4rem);
+    line-height: 1.1;
+  }
+  .wc-carousel .wc-world-head {
+    padding-bottom: 0.3rem;
+    margin-bottom: 0.4rem;
+  }
+  .wc-carousel .wc-world-mark {
+    width: 1.95rem;
+    height: 1.95rem;
+  }
+  .wc-carousel .wc-world-name {
+    font-size: 0.74rem;
+  }
+  .wc-carousel .wc-world-foot {
+    margin-top: 0.4rem;
+    padding-top: 0.35rem;
+  }
+  .wc-carousel .wc-world-copy {
+    display: none;
+  }
+}
+
+/* Very short viewports (landscape phones) — fall back to a normal scroll. */
+@media (max-width: 1023px) and (max-height: 660px) {
+  .wc-shell-games {
+    overflow-y: auto;
+  }
+  .wc-carousel {
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+  .wc-carousel-track {
+    flex: none;
+  }
+  .wc-carousel-slide > .wc-world {
+    height: auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .wc-world {
+    padding: 1.1rem;
+  }
+  .wc-art-wordcrew {
+    min-height: 17rem;
+    padding: 1.5rem 0.9rem;
+  }
+  .wc-art-card-back {
+    transform: translate(-50%, -50%) rotate(-3deg) translate(-6px, 4px);
+  }
+  .wc-art-card-mid {
+    transform: translate(-50%, -50%) rotate(1.5deg) translate(5px, -3px);
+  }
 }
 
 /* Respect the OS "reduce motion" setting everywhere. Gameplay signals still land

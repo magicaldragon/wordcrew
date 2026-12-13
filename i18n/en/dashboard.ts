@@ -18,7 +18,7 @@ export const dashboard = {
   },
 
   sections: {
-    games: { title: 'Word practice', subtitle: 'Pick a mode and start a round.' },
+    games: { title: 'Word practice', subtitle: 'Two activities, two worlds — pick one and run it on the classroom screen.' },
     tools: {
       title: 'Teaching tools',
       subtitle: 'Classroom tools that sit beside the rounds — no scores, no leaderboards.',
@@ -67,13 +67,14 @@ export const dashboard = {
     sampleClue: 'It warns ships away from the rocks at night.',
     sampleRound: 'Round 3 of 8',
 
-    modesTitle: 'Pick a mode',
-    modesBody: 'Pass one screen around the room, or hand a phone to each player.',
-    notesTitle: 'Built for the classroom',
     livePill: 'Live',
 
     statsAria: 'What is in the box',
-    stats: { words: 'Words ready', packs: 'CEFR packs', modes: 'Practice modes' },
+    stats: { words: 'Words ready', packs: 'CEFR packs', ways: 'Ways to play' },
+    worlds: {
+      wordcrewKicker: 'Describe & guess · one screen, passed around',
+      clawTitle: 'Two phones, one cabinet — grab the right word.',
+    },
     chips: {
       levels: 'Levels Pre-A1 to B2',
       words: (count: string) => `${count} words`,
@@ -81,23 +82,8 @@ export const dashboard = {
       offline: 'Works offline',
     },
     game: {
-      tagline: 'One player describes the word, the crew guesses it before time runs out.',
-      meta: 'Normal, Hell, Team and Solo modes',
+      meta: 'Four ways to play: Normal, Hell, Team and Solo',
     },
-    perks: [
-      {
-        title: 'Cambridge CEFR packs',
-        body: 'Starters to B2 First. Pick a level for the class and the word list is ready.',
-      },
-      {
-        title: 'Keeps running offline',
-        body: 'Install it on the classroom laptop once; it still works when the wifi drops.',
-      },
-      {
-        title: 'Nothing to set up',
-        body: 'Players just pick up the screen. No accounts, no invites, no extra devices.',
-      },
-    ],
     play: 'Play',
   },
 

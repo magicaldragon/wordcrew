@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Practice fit check</title>
+    <style>
+      html, body { margin: 0; background: #1b1b1b; }
+      #frame { display: block; border: 0; background: #fff; transform-origin: top left; }
+    </style>
+  </head>
+  <body>
+    <iframe id="frame" src="/"></iframe>
+    <script>
+      const params = new URLSearchParams(location.search);
+      const width = Number(params.get('w')) || 390;
+      const height = Number(params.get('h')) || 820;
+      const scale = Number(params.get('scale')) || 0.75;
+      const frame = document.getElementById('frame');
+      frame.width = width;
+      frame.height = height;
+      frame.style.transform = `scale(${scale})`;
+    </script>
+  </body>
+</html>

@@ -20,7 +20,7 @@ export const dashboard: Dictionary['dashboard'] = {
   },
 
   sections: {
-    games: { title: 'Bộ luyện từ', subtitle: 'Chọn một chế độ và bắt đầu ván mới.' },
+    games: { title: 'Bộ luyện từ', subtitle: 'Hai hoạt động, hai thế giới riêng — chọn một và chạy ngay trên màn hình lớp.' },
     tools: {
       title: 'Công cụ giảng dạy',
       subtitle: 'Công cụ lớp học đi kèm phần luyện từ — không điểm số, không bảng xếp hạng.',
@@ -69,13 +69,14 @@ export const dashboard: Dictionary['dashboard'] = {
     sampleClue: 'Nó cảnh báo tàu thuyền tránh xa những rạn đá lúc đêm.',
     sampleRound: 'Vòng 3/8',
 
-    modesTitle: 'Chọn chế độ chơi',
-    modesBody: 'Chuyền một màn hình quanh lớp, hoặc đưa mỗi người một chiếc điện thoại.',
-    notesTitle: 'Dành cho lớp học thật',
     livePill: 'Trực tiếp',
 
     statsAria: 'Trong hộp có gì',
-    stats: { words: 'Từ sẵn sàng', packs: 'Bộ CEFR', modes: 'Chế độ chơi' },
+    stats: { words: 'Từ sẵn sàng', packs: 'Bộ CEFR', ways: 'Cách chơi' },
+    worlds: {
+      wordcrewKicker: 'Mô tả & đoán · một màn hình chuyền tay',
+      clawTitle: 'Hai điện thoại, một tủ kẹp — gắp đúng từ.',
+    },
     chips: {
       levels: 'Trình độ Pre-A1 đến B2',
       words: (count: string) => `${count} từ`,
@@ -83,23 +84,8 @@ export const dashboard: Dictionary['dashboard'] = {
       offline: 'Chơi được offline',
     },
     game: {
-      tagline: 'Một người mô tả từ, cả nhóm đoán trước khi hết giờ.',
-      meta: 'Chế độ Thường, Địa ngục, Đồng đội và Chơi đơn',
+      meta: 'Bốn cách chơi: Thường, Địa ngục, Đồng đội và Chơi đơn',
     },
-    perks: [
-      {
-        title: 'Bộ từ Cambridge CEFR',
-        body: 'Từ Starters đến B2 First. Chọn trình độ cho lớp là có ngay danh sách từ.',
-      },
-      {
-        title: 'Vẫn chạy khi mất mạng',
-        body: 'Cài một lần lên laptop của lớp; mất wifi vẫn dùng được.',
-      },
-      {
-        title: 'Không cần thiết lập',
-        body: 'Học sinh chỉ việc chạm màn hình. Không tài khoản, không lời mời, không cần thêm thiết bị.',
-      },
-    ],
     play: 'Chơi',
   },
 

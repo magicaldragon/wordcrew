@@ -41,7 +41,9 @@ export const LoginButton: React.FC<LoginButtonProps> = ({ variant = 'pill' }) =>
 
   const label = profile?.displayName?.trim() || user?.displayName || user?.email || t.account.defaultLabel;
   const block = variant === 'block';
-  const baseClass = block ? 'wc-nav-item' : 'rounded-full border border-[var(--wn-4)] bg-[var(--wn-2)] px-3 py-1.5';
+  const baseClass = block
+    ? 'wc-nav-item'
+    : 'whitespace-nowrap rounded-full border border-[var(--wn-4)] bg-[var(--wn-2)] px-3 py-1.5';
   const interactionClass = block ? '' : 'transition hover:border-[var(--wn-5)] hover:bg-[var(--wn-3)]';
 
   if (loading) {

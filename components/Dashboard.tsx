@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import {
   DISPLAY_NAME_MAX,
@@ -82,24 +82,6 @@ interface DashboardProps {
   onRefreshAccount: () => void;
 }
 
-interface GameEntry {
-  id: string;
-  name: string;
-  icon: IconName;
-}
-
-/**
- * The catalogue. WordCrew is the first title; the placeholder keeps the grid's shape
- * honest — more games land here over time. Copy lives in the dictionary.
- */
-const GAMES: GameEntry[] = [
-  {
-    id: 'wordcrew',
-    name: 'WordCrew',
-    icon: 'type',
-  },
-];
-
 /** Word totals read straight from the word data, so the copy can never over-claim. */
 const WORD_COUNT = Object.values(cefrWordLists).reduce(
   (total, list) =>
@@ -107,11 +89,13 @@ const WORD_COUNT = Object.values(cefrWordLists).reduce(
   0,
 );
 const PACK_COUNT = Object.keys(cefrWordLists).length;
-/** Normal, Hell, Team and Solo — the modes the game ships with. */
-const GAME_MODE_COUNT = 4;
+/** WordCrew's four rule sets — Normal, Hell, Team and Solo. */
+const WAYS_TO_PLAY = 4;
 
 /** Decorative sample round — only the numbers live here; the words come from the dictionary. */
 const SAMPLE_ROUND = { word: 'Lighthouse', timer: '0:38', progress: 40 };
+/** Decorative Claw round — the Vietnamese prompt and the three word bubbles. */
+const CLAW_SAMPLE = { meaning: 'ngọn hải đăng', options: ['harbour', 'lighthouse', 'anchor'], answer: 'lighthouse' };
 
 const INPUT_CLASS =
   'w-full rounded-[var(--r-md)] border border-[var(--wn-4)] bg-[var(--field-bg)] px-4 py-3 text-sm text-[var(--wn-12)] outline-none transition placeholder:text-[var(--wn-8)] focus:border-[var(--wa-5)] focus:ring-2 focus:ring-[var(--wa-4)]';
@@ -191,6 +175,137 @@ const StatCard: React.FC<{ label: string; value: number }> = ({ label, value }) 
   </div>
 );
 
+/**
+ * The WordCrew showpiece: a doodled tabletop with the round card front and centre.
+ * Everything is drawn with CSS and inline SVG so the page stays crisp and offline.
+ */
+const WordCrewPoster: React.FC<{
+  label: string;
+  word: string;
+  clue: string;
+  timer: string;
+  round: string;
+  progress: number;
+}> = ({ label, word, clue, timer, round, progress }) => (
+  <div className="wc-art wc-art-wordcrew">
+    <svg
+      className="pointer-events-none absolute inset-0 h-full w-full"
+      viewBox="0 0 520 400"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M58 326C96 264 62 198 116 142c34-36 78-32 106-8"
+        stroke="var(--wa-6)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeDasharray="2 10"
+        opacity="0.75"
+      />
+      <path d="M426 68c22-16 44-8 38 14-5 20-30 24-38-14Z" stroke="var(--wa-7)" strokeWidth="2" opacity="0.45" />
+      <path d="M88 78l6 13 13 6-13 6-6 13-6-13-13-6 13-6 6-13Z" fill="var(--wa-5)" opacity="0.5" />
+      <circle cx="448" cy="300" r="5" fill="var(--wa-5)" opacity="0.55" />
+      <circle cx="472" cy="324" r="3" fill="var(--wa-5)" opacity="0.35" />
+    </svg>
+
+    <div className="wc-art-card wc-art-card-back" aria-hidden="true" />
+    <div className="wc-art-card wc-art-card-mid" aria-hidden="true" />
+
+    <div className="wc-art-card wc-art-card-front">
+      <span className="wc-art-tape" aria-hidden="true" />
+
+      <div className="flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 text-[0.62rem] font-bold uppercase tracking-[0.18em] text-[var(--wa-11)]">
+          <span className="wc-live-dot" />
+          {label}
+        </span>
+        <span className="rounded-full bg-[var(--wn-2)] px-2 py-0.5 text-xs font-bold tabular-nums text-[var(--wn-10)]">
+          {timer}
+        </span>
+      </div>
+
+      <p className="wc-art-word">{word}</p>
+      <p className="wc-art-clue">“{clue}”</p>
+
+      <div className="mt-3 flex items-center gap-2">
+        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--wn-3)]">
+          <span className="block h-full rounded-full bg-[var(--wa-8)]" style={{ width: `${progress}%` }} />
+        </div>
+        <span className="shrink-0 text-[0.65rem] font-semibold text-[var(--wn-9)]">{round}</span>
+      </div>
+
+      <div className="mt-3 flex items-center gap-1.5 border-t border-dashed border-[var(--wn-4)] pt-2.5" aria-hidden="true">
+        {['A', 'B', 'C', 'D'].map((initial, index) => (
+          <span
+            key={initial}
+            className="wc-art-token"
+            style={{ transform: `rotate(${index % 2 ? 5 : -5}deg)` }}
+          >
+            {initial}
+          </span>
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
+/** The Claw Words showpiece: a marquee cabinet with two claw rails and the words to grab. */
+const ClawPoster: React.FC<{
+  marquee: string;
+  label: string;
+  meaning: string;
+  options: string[];
+  answer: string;
+}> = ({ marquee, label, meaning, options, answer }) => (
+  <div className="wc-art wc-art-claw">
+    <div className="wc-claw-cabinet">
+      <div className="wc-claw-marquee">
+        <span className="wc-claw-bulb" aria-hidden="true" />
+        <span>{marquee}</span>
+        <span className="wc-claw-bulb" aria-hidden="true" />
+      </div>
+
+      <div className="wc-claw-glass">
+        <span className="wc-claw-rail wc-claw-rail-top" aria-hidden="true" />
+        <span className="wc-claw-rail wc-claw-rail-bottom" aria-hidden="true" />
+
+        <svg className="wc-claw-hook wc-claw-hook-top" viewBox="0 0 60 48" aria-hidden="true">
+          <path d="M30 2v14" />
+          <path d="M30 16 14 34M30 16l16 18M30 16v24" />
+          <circle cx="30" cy="16" r="3.5" />
+        </svg>
+        <svg className="wc-claw-hook wc-claw-hook-bottom" viewBox="0 0 60 48" aria-hidden="true">
+          <path d="M30 2v14" />
+          <path d="M30 16 14 34M30 16l16 18M30 16v24" />
+          <circle cx="30" cy="16" r="3.5" />
+        </svg>
+
+        <div className="wc-claw-stack">
+          <div className="wc-claw-meaning">
+            <span className="wc-claw-meaning-label">{label}</span>
+            <span className="wc-claw-meaning-word">{meaning}</span>
+          </div>
+
+          <div className="wc-claw-words">
+            {options.map((option) => (
+              <span key={option} className={`wc-claw-word${option === answer ? ' is-answer' : ''}`}>
+                {option}
+                {option === answer && <Icon name="check" size={12} />}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="wc-claw-base" aria-hidden="true">
+        <span className="wc-claw-slot" />
+        <span className="wc-claw-coin" />
+        <span className="wc-claw-coin" />
+      </div>
+    </div>
+  </div>
+);
+
 export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, onPlayGame, onStartDaily, onOpenTeacher, onOpenExamMixer, onOpenAssignment, onOpenClaw, classRefreshKey = 0, onUnlock, onRefreshAccount }) => {
   const { user, profile, loading, getIdToken, updateDisplayName } = useAuth();
   const t = useT('dashboard');
@@ -201,6 +316,9 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
   // never shows "Mon, Tue" in the middle of it.
   const locale = useLocale();
   const [section, setSection] = useState<SectionId>('games');
+  /** Phone widths show the sections in a dropdown; this tracks whether it is open. */
+  const [navOpen, setNavOpen] = useState(false);
+  const navMenuRef = useRef<HTMLDivElement | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [admin, setAdmin] = useState<AdminOverview | null>(null);
   const [adminBusy, setAdminBusy] = useState(false);
@@ -214,6 +332,29 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
   const [nameBusy, setNameBusy] = useState(false);
   const [dailyHistory, setDailyHistory] = useState<DailyHistoryRow[] | null>(null);
   const progress = useProgressDoc();
+
+  /* The Practice shelf is a looping gallery: [WordCrew, Claw, WordCrew] on one track,
+     always travelling rightwards. The third slide is an exact copy of the first, so the
+     reset back to it never shows a jump. */
+  const [slide, setSlide] = useState(2);
+  const [slideSnap, setSlideSnap] = useState(false);
+  const [slidesPaused, setSlidesPaused] = useState(false);
+  const reducedMotion = useMemo(prefersReducedMotion, []);
+
+  useEffect(() => {
+    if (section !== 'games' || slidesPaused || slideSnap || reducedMotion) return;
+    if (slide !== 1 && slide !== 2) return;
+    const timer = window.setTimeout(() => setSlide((current) => current - 1), 6000);
+    return () => window.clearTimeout(timer);
+  }, [section, slidesPaused, slideSnap, reducedMotion, slide]);
+
+  const handleSlideEnd = (event: React.TransitionEvent<HTMLDivElement>) => {
+    if (event.propertyName !== 'transform' || slide !== 0) return;
+    // Swap to the identical clone in one frame — the loop only ever moves right.
+    setSlideSnap(true);
+    setSlide(2);
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => setSlideSnap(false)));
+  };
 
   // The rename form starts from the stored profile name and follows live updates.
   useEffect(() => {
@@ -303,6 +444,23 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
     () => navSections.find((item) => item.id === current) ?? navSections[0],
     [navSections, current],
   );
+
+  // The mobile picker closes on an outside click or Escape, like any menu.
+  useEffect(() => {
+    if (!navOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (navMenuRef.current && !navMenuRef.current.contains(event.target as Node)) setNavOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNavOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [navOpen]);
 
   const today = localDateId();
   const dailyDoneToday = profile?.lastDailyDate === today || isDailyDoneToday();
@@ -432,71 +590,46 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
   );
 
   const renderGames = () => {
-    const homeStats = [
+    const wordCrewFacts = [
       { label: t.games.stats.words, value: WORD_COUNT },
       { label: t.games.stats.packs, value: PACK_COUNT },
-      { label: t.games.stats.modes, value: GAME_MODE_COUNT },
+      { label: t.games.stats.ways, value: WAYS_TO_PLAY },
     ];
-    const homeChips = [
-      t.games.chips.levels,
-      t.games.chips.words(WORD_COUNT.toLocaleString(locale)),
-      t.games.chips.passAndPlay,
-      t.games.chips.offline,
-    ];
+    const wordCrewTags = [t.games.chips.levels, t.games.chips.passAndPlay, t.games.chips.offline];
 
-    return (
-    <div className="flex flex-col gap-6">
-      {/* The one nudge on this screen: the daily is the only run everybody shares, so it
-          is worth a banner until it has been played today. */}
-      {!dailyDoneToday && (
-        <section
-          className="flex flex-col gap-3 rounded-[var(--r-lg)] border border-[var(--wa-4)] bg-[var(--wa-2)] p-4 sm:flex-row sm:items-center sm:justify-between"
-          aria-label={t.games.dailyAria}
-        >
-          <div className="flex items-center gap-3">
-            <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-3)] text-[var(--wa-11)]"
-              aria-hidden="true"
-            >
-              <Icon name="trophy" size={20} />
-            </span>
-            <div>
-              <p className="text-sm font-bold text-[var(--wn-12)]">{t.games.dailyTitle}</p>
-              <p className="mt-0.5 text-xs leading-relaxed text-[var(--wn-10)]">
-                {(progress?.dailyStreak ?? 0) > 0
-                  ? t.games.dailyStreak(progress?.dailyStreak ?? 0)
-                  : t.games.dailyFresh}
-              </p>
-            </div>
+    // ── WordCrew — its own poster, art and numbers ───────────────────────────
+    const wordCrewWorld = (
+      <section className="wc-world wc-world-wordcrew" aria-label={t.brand.product}>
+        <header className="wc-world-head">
+          <span className="wc-world-mark wc-world-mark-wordcrew" aria-hidden="true">
+            <Icon name="type" size={20} />
+          </span>
+          <div className="min-w-0">
+            <p className="wc-world-name">{t.brand.product}</p>
+            <p className="wc-world-kicker text-[var(--wn-9)]">{t.games.worlds.wordcrewKicker}</p>
           </div>
-          <button
-            type="button"
-            onClick={onStartDaily}
-            className="wc-btn wc-btn-primary shrink-0"
-          >
-            <Icon name="play" size={16} />
-            {t.games.playToday}
-          </button>
-        </section>
-      )}
+          {BILLING_ENABLED && (
+            <span
+              className={`ml-auto shrink-0 rounded-full px-3 py-1 text-[0.7rem] font-semibold ${
+                isUnlocked
+                  ? 'bg-[var(--wa-2)] text-[var(--wa-11)]'
+                  : 'bg-[var(--wn-3)] text-[var(--wn-9)]'
+              }`}
+            >
+              {isUnlocked ? t.games.fullVersion : t.games.freeDemo}
+            </span>
+          )}
+        </header>
 
-      {/* Hero — the sample round is the focal point; the copy stays quiet around it. */}
-      <section className="wc-hero p-5 sm:p-6 lg:shrink-0">
-        <div className="grid gap-6 md:grid-cols-[1.05fr_0.95fr] md:items-center">
-          <div>
-            <h2 className="max-w-lg text-2xl font-bold leading-tight text-[var(--wn-12)]">
+        <div className="wc-world-body grid items-center gap-6 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="min-w-0">
+            <h2 className="wc-world-title">
               {greetingName ? t.games.welcomeBack(greetingName) : t.games.heroTitle}
             </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-[var(--wn-10)]">
-              {t.games.heroBody}
-            </p>
+            <p className="wc-world-copy">{t.games.heroBody}</p>
 
-            <div className="mt-5 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={onPlayGame}
-                className="wc-btn wc-btn-primary flex-1 sm:flex-none sm:px-8"
-              >
+            <div className="wc-world-cta mt-5 flex flex-wrap items-center gap-3">
+              <button type="button" onClick={onPlayGame} className="wc-btn wc-btn-primary">
                 <Icon name="play" size={16} />
                 {BILLING_ENABLED
                   ? isUnlocked
@@ -531,185 +664,176 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
                 <Icon name="trophy" size={20} />
               </button>
             </div>
+
+            <ul className="wc-world-tags mt-5 flex flex-wrap gap-2">
+              {wordCrewTags.map((tag) => (
+                <li key={tag} className="wc-world-tag">
+                  {tag}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* A round in play — decorative, the one bold element on the page. */}
-          <div className="wc-round" aria-hidden="true">
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-xs font-semibold text-[var(--wa-11)]">
-                <span className="wc-live-dot" />
-                {t.games.describe}
-              </span>
-              <span className="text-sm font-semibold tabular-nums text-[var(--wn-9)]">
-                {SAMPLE_ROUND.timer}
-              </span>
-            </div>
-
-            <p className="wc-round-word">{SAMPLE_ROUND.word}</p>
-            <p className="wc-round-clue">“{t.games.sampleClue}”</p>
-
-            <div className="flex items-center gap-3">
-              <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--wn-3)]">
-                <span
-                  className="block h-full rounded-full bg-[var(--wa-8)]"
-                  style={{ width: `${SAMPLE_ROUND.progress}%` }}
-                />
-              </div>
-              <span className="shrink-0 text-xs font-medium text-[var(--wn-9)]">
-                {t.games.sampleRound}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <Suspense fallback={null}>
-        <SoloLeaderboardPanel
-          isOpen={showSoloBoard}
-          onClose={() => setShowSoloBoard(false)}
-          isUnlocked={isUnlocked}
-        />
-      </Suspense>
-
-      {/* Proof, not decoration: real counts straight from the word data. */}
-      <section className="wc-stats lg:shrink-0" aria-label={t.games.statsAria}>
-        {homeStats.map((stat) => (
-          <div key={stat.label} className="wc-stat">
-            <StatValue
-              value={stat.value}
-              className="text-xl font-bold tabular-nums text-[var(--wn-12)]"
-            />
-            <p className="mt-0.5 text-xs text-[var(--wn-9)]">{stat.label}</p>
-          </div>
-        ))}
-      </section>
-
-      {/* Modes — one card each, same anatomy, so the eye compares like with like. */}
-      <section className="flex flex-col gap-3" aria-label={t.games.modesTitle}>
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h3 className="text-base font-bold text-[var(--wn-12)]">{t.games.modesTitle}</h3>
-          <p className="text-xs text-[var(--wn-9)]">{t.games.modesBody}</p>
+          <WordCrewPoster
+            label={t.games.describe}
+            word={SAMPLE_ROUND.word}
+            clue={t.games.sampleClue}
+            timer={SAMPLE_ROUND.timer}
+            round={t.games.sampleRound}
+            progress={SAMPLE_ROUND.progress}
+          />
         </div>
 
-        <div className="grid items-stretch gap-4 md:grid-cols-2">
-        {GAMES.map((game) => (
-          <article key={game.id} className="wc-tile flex flex-col overflow-hidden">
-            <div className="flex items-start gap-3 border-b border-[var(--wn-4)] p-5">
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-2)] text-[var(--wa-11)]"
-                aria-hidden="true"
-              >
-                <Icon name={game.icon} size={22} />
-              </span>
-              <div className="min-w-0 flex-1">
-                {/* Badge rides with the title instead of stealing a column, so a long
-                    game name never wraps one word per line on a narrow card. */}
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <h4 className="text-lg font-bold text-[var(--wn-12)]">{game.name}</h4>
-                  {BILLING_ENABLED && (
-                    <span
-                      className={`rounded-full px-2.5 py-1 text-[0.7rem] font-semibold ${
-                        isUnlocked
-                          ? 'bg-[var(--wa-2)] text-[var(--wa-11)]'
-                          : 'bg-[var(--wn-3)] text-[var(--wn-9)]'
-                      }`}
-                    >
-                      {isUnlocked ? t.games.fullVersion : t.games.freeDemo}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-[var(--wn-9)]">{t.games.game.meta}</p>
-              </div>
-            </div>
-
-            <div className="flex flex-1 flex-col gap-4 p-5">
-              <p className="flex-1 text-sm leading-relaxed text-[var(--wn-10)]">
-                {t.games.game.tagline}
-              </p>
-
-              <ul className="flex flex-wrap gap-2">
-                {homeChips.map((chip) => (
-                  <li
-                    key={chip}
-                    className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
-                  >
-                    {chip}
-                  </li>
+        <footer className="wc-world-foot mt-5 border-t border-dashed border-[var(--wn-4)] pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div aria-label={t.games.statsAria}>
+              <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
+                {wordCrewFacts.map((fact) => (
+                  <div key={fact.label}>
+                    <StatValue
+                      value={fact.value}
+                      className="text-xl font-bold tabular-nums text-[var(--wn-12)]"
+                    />
+                    <p className="text-[0.7rem] text-[var(--wn-9)]">{fact.label}</p>
+                  </div>
                 ))}
-              </ul>
-
-              {/* Secondary: the hero above already owns the primary action. */}
-              <button
-                type="button"
-                onClick={onPlayGame}
-                className="wc-btn wc-btn-secondary w-full"
-              >
-                <Icon name="play" size={16} />
-                {t.games.play}
-              </button>
-            </div>
-          </article>
-        ))}
-
-          {/* Claw Words — the two-phone mode, same card anatomy as WordCrew above. */}
-          <article className="wc-tile flex flex-col overflow-hidden">
-            <div className="flex items-start gap-3 border-b border-[var(--wn-4)] p-5">
-              <span
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--r-md)] bg-[var(--wa-2)] text-[var(--wa-11)]"
-                aria-hidden="true"
-              >
-                <Icon name="gamepad" size={22} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <h4 className="text-lg font-bold text-[var(--wn-12)]">{clawCopy.card.title}</h4>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--wa-2)] px-2.5 py-1 text-[0.7rem] font-semibold text-[var(--wa-11)]">
-                    <span className="wc-live-dot" />
-                    {t.games.livePill}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-[var(--wn-9)]">{clawCopy.card.meta[0]}</p>
               </div>
+              <p className="wc-world-meta mt-1 text-[0.7rem] text-[var(--wn-9)]">{t.games.game.meta}</p>
             </div>
 
-            <div className="flex flex-1 flex-col gap-4 p-5">
-              <p className="flex-1 text-sm leading-relaxed text-[var(--wn-10)]">
-                {clawCopy.card.body}
-              </p>
+            {!dailyDoneToday && (
+              <div className="wc-daily-ticket" aria-label={t.games.dailyAria}>
+                <span className="wc-daily-icon" aria-hidden="true">
+                  <Icon name="trophy" size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold text-[var(--wn-12)]">{t.games.dailyTitle}</p>
+                  <p className="mt-0.5 text-[0.7rem] leading-relaxed text-[var(--wn-9)]">
+                    {(progress?.dailyStreak ?? 0) > 0
+                      ? t.games.dailyStreak(progress?.dailyStreak ?? 0)
+                      : t.games.dailyFresh}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onStartDaily}
+                  className="wc-btn wc-btn-sm wc-btn-secondary shrink-0"
+                >
+                  <Icon name="play" size={14} />
+                  {t.games.playToday}
+                </button>
+              </div>
+            )}
+          </div>
+        </footer>
+      </section>
+    );
 
-              <ul className="flex flex-wrap gap-2">
-                {clawCopy.card.meta.slice(1).map((chip) => (
-                  <li
-                    key={chip}
-                    className="rounded-full border border-[var(--wn-4)] px-2.5 py-1 text-[0.7rem] font-medium text-[var(--wn-10)]"
-                  >
-                    {chip}
-                  </li>
-                ))}
-              </ul>
+    // ── Claw Words — a separate cabinet, a separate world ────────────────────
+    const clawWorld = (
+      <section className="wc-world wc-world-claw" aria-label={clawCopy.card.title}>
+        <header className="wc-world-head">
+          <span className="wc-world-mark wc-world-mark-claw" aria-hidden="true">
+            <Icon name="gamepad" size={20} />
+          </span>
+          <div className="min-w-0">
+            <p className="wc-world-name">{clawCopy.card.title}</p>
+            <p className="wc-world-kicker text-[var(--claw-muted)]">{clawCopy.card.meta[0]}</p>
+          </div>
+          <span className="wc-claw-live ml-auto shrink-0">
+            <span className="wc-live-dot" />
+            {t.games.livePill}
+          </span>
+        </header>
 
-              <button type="button" onClick={onOpenClaw} className="wc-btn wc-btn-primary w-full">
+        <div className="wc-world-body grid items-center gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+          <ClawPoster
+            marquee={clawCopy.card.badge}
+            label={clawCopy.host.meaningLabel}
+            meaning={CLAW_SAMPLE.meaning}
+            options={CLAW_SAMPLE.options}
+            answer={CLAW_SAMPLE.answer}
+          />
+
+          <div className="min-w-0">
+            <h2 className="wc-world-title text-[var(--claw-ink)]">{t.games.worlds.clawTitle}</h2>
+            <p className="wc-world-copy text-[var(--claw-muted)]">{clawCopy.card.body}</p>
+
+            <ul className="wc-world-tags mt-5 flex flex-wrap gap-2">
+              {clawCopy.card.meta.slice(1).map((tag) => (
+                <li key={tag} className="wc-claw-chip">
+                  {tag}
+                </li>
+              ))}
+            </ul>
+
+            <div className="wc-world-cta mt-5">
+              <button type="button" onClick={onOpenClaw} className="wc-btn wc-btn-claw">
                 <Icon name="gamepad" size={16} />
                 {clawCopy.card.play}
               </button>
             </div>
-          </article>
+          </div>
         </div>
       </section>
+    );
 
-      {/* Why it holds up in a real classroom */}
-      <section className="wc-card flex flex-col gap-4 p-5" aria-label={t.games.notesTitle}>
-        <h3 className="text-base font-bold text-[var(--wn-12)]">{t.games.notesTitle}</h3>
-        <div className="grid gap-5 sm:grid-cols-3">
-          {t.games.perks.map((perk) => (
-            <div key={perk.title} className="border-t border-[var(--wn-4)] pt-3 sm:border-t-0 sm:pt-0">
-              <p className="text-sm font-semibold text-[var(--wn-12)]">{perk.title}</p>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--wn-9)]">{perk.body}</p>
-            </div>
-          ))}
+    // Slot 0 and 2 are the same world: the track resets onto the copy, never backwards.
+    const worlds = [wordCrewWorld, clawWorld, wordCrewWorld];
+    const wordCrewActive = slide !== 1;
+
+    return (
+      <>
+        <div
+          className="wc-carousel h-full"
+          onMouseEnter={() => setSlidesPaused(true)}
+          onMouseLeave={() => setSlidesPaused(false)}
+          onFocusCapture={() => setSlidesPaused(true)}
+          onBlurCapture={() => setSlidesPaused(false)}
+          onTouchStart={() => setSlidesPaused(true)}
+          onTouchEnd={() => setSlidesPaused(false)}
+        >
+          <div
+            className="wc-carousel-track"
+            style={{
+              transform: `translateX(-${slide * 100}%)`,
+              transition: slideSnap ? 'none' : undefined,
+            }}
+            onTransitionEnd={handleSlideEnd}
+          >
+            {worlds.map((world, index) => (
+              <div key={index} className="wc-carousel-slide" aria-hidden={index !== slide}>
+                {world}
+              </div>
+            ))}
+          </div>
+
+          <div className="wc-carousel-dots">
+            <button
+              type="button"
+              className={`wc-carousel-dot${wordCrewActive ? ' is-active' : ''}`}
+              aria-label={t.brand.product}
+              aria-current={wordCrewActive}
+              onClick={() => setSlide(2)}
+            />
+            <button
+              type="button"
+              className={`wc-carousel-dot${!wordCrewActive ? ' is-active' : ''}`}
+              aria-label={clawCopy.card.title}
+              aria-current={!wordCrewActive}
+              onClick={() => setSlide(1)}
+            />
+          </div>
         </div>
-      </section>
-    </div>
+
+        <Suspense fallback={null}>
+          <SoloLeaderboardPanel
+            isOpen={showSoloBoard}
+            onClose={() => setShowSoloBoard(false)}
+            isUnlocked={isUnlocked}
+          />
+        </Suspense>
+      </>
     );
   };
 
@@ -1334,24 +1458,60 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
           </div>
         </div>
 
-        <div className="wc-nav-fade">
-          <nav
-            className="flex gap-1 overflow-x-auto pr-6 md:flex-col md:overflow-visible md:pr-0"
-            aria-label={t.navAria}
+        {/* Desktop keeps the full rail. */}
+        <nav className="hidden flex-col gap-1 md:flex" aria-label={t.navAria}>
+          {navSections.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSection(item.id)}
+              className="wc-nav-item"
+              aria-current={current === item.id ? 'page' : undefined}
+            >
+              <Icon name={item.icon} size={18} />
+              {item.label}
+            </button>
+          ))}
+        </nav>
+
+        {/* Phones get one centred picker: the same sections, no sideways scrolling. */}
+        <div ref={navMenuRef} className="relative mx-auto w-full max-w-[19rem] md:hidden">
+          <button
+            type="button"
+            className="wc-nav-picker"
+            aria-haspopup="menu"
+            aria-expanded={navOpen}
+            aria-controls="wc-nav-menu"
+            onClick={() => setNavOpen((open) => !open)}
           >
-            {navSections.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSection(item.id)}
-                className="wc-nav-item whitespace-nowrap md:whitespace-normal"
-                aria-current={current === item.id ? 'page' : undefined}
-              >
-                <Icon name={item.icon} size={18} />
-                {item.label}
-              </button>
-            ))}
-          </nav>
+            <span className="wc-nav-picker-mark" aria-hidden="true">
+              <Icon name={active.icon} size={17} />
+            </span>
+            <span className="truncate">{active.label}</span>
+            <Icon name="chevronDown" size={16} className="wc-nav-picker-caret" />
+          </button>
+
+          {navOpen && (
+            <ul id="wc-nav-menu" className="wc-nav-menu">
+              {navSections.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="wc-nav-option"
+                    aria-current={current === item.id ? 'page' : undefined}
+                    onClick={() => {
+                      setSection(item.id);
+                      setNavOpen(false);
+                    }}
+                  >
+                    <Icon name={item.icon} size={17} />
+                    <span className="truncate">{item.label}</span>
+                    {current === item.id && <Icon name="check" size={15} className="ml-auto" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="mt-4 hidden md:block md:mt-auto md:pt-4">
@@ -1363,7 +1523,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between gap-3 border-b border-[var(--wn-4)] px-5 py-4 md:px-6">
           <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold text-[var(--wn-12)] md:text-xl">{active.title}</h1>
+            <h1 className="truncate text-base font-bold text-[var(--wn-12)] md:text-xl">{active.title}</h1>
             <p className="truncate text-xs text-[var(--wn-9)]">{active.subtitle}</p>
           </div>
           <div className="flex items-center gap-2">
@@ -1375,7 +1535,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
           </div>
         </header>
 
-        <div className="wc-scroll min-h-0 flex-1 overflow-y-auto p-5 md:p-6">
+        <div
+          className={`min-h-0 flex-1 p-5 md:p-6 ${
+            current === 'games' ? 'wc-shell-games' : 'wc-scroll overflow-y-auto'
+          }`}
+        >
           {current === 'games' && renderGames()}
           {current === 'tools' && renderTools()}
           {current === 'class' && renderClass()}
