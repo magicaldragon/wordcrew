@@ -45,6 +45,15 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
   const dirRef = useRef<-1 | 0 | 1>(0);
   const loadedRef = useRef(false);
 
+  // The controller works in portrait and landscape alike — never stay locked to one.
+  useEffect(() => {
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      /* Orientation locking needs fullscreen; nothing to unlock otherwise. */
+    }
+  }, []);
+
   useEffect(() => {
     if (!clawAvailable()) {
       setStatus('error');
@@ -141,7 +150,7 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
   });
 
   return (
-    <div className="wc-theme flex h-[100dvh] w-full select-none flex-col overflow-hidden bg-[var(--page-bg)] text-[var(--wn-12)]">
+    <div className="wc-theme wc-viewport flex w-full select-none flex-col overflow-hidden bg-[var(--page-bg)] text-[var(--wn-12)]">
       <header className="flex items-center justify-between gap-2 px-4 pt-4">
         <span
           className="inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 text-sm font-extrabold"
@@ -157,13 +166,16 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
         )}
       </header>
 
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
+      <div className="wc-claw-controller flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
         <div className="flex items-end gap-6">
           <div className="flex flex-col items-center">
             <span className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)]">
               {t.controller.score}
             </span>
-            <span className="text-5xl font-extrabold tabular-nums leading-none" style={{ color }}>
+            <span
+              className="wc-claw-controller-score text-5xl font-extrabold tabular-nums leading-none"
+              style={{ color }}
+            >
               {score}
             </span>
           </div>
@@ -182,7 +194,9 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
             <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)]">
               {t.host.roundOnly(room.round.index)}
             </p>
-            <p className="mt-1 text-2xl font-extrabold leading-tight">{room.round.meaning}</p>
+            <p className="wc-claw-controller-meaning mt-1 text-2xl font-extrabold leading-tight">
+              {room.round.meaning}
+            </p>
           </div>
         )}
 
@@ -198,12 +212,14 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
       </div>
 
       <div className="px-4 pb-5">
-        <p className="mb-2 text-center text-[0.68rem] leading-snug text-[var(--wn-9)]">{t.controller.hint}</p>
-        <div className="grid grid-cols-[1fr_1.25fr_1fr] gap-3">
+        <p className="wc-claw-controller-hint mb-2 text-center text-[0.68rem] leading-snug text-[var(--wn-9)]">
+          {t.controller.hint}
+        </p>
+        <div className="mx-auto grid w-full max-w-xl grid-cols-[1fr_1.25fr_1fr] gap-3">
           <button
             type="button"
             {...holdProps(-1)}
-            className={`flex min-h-[128px] touch-none items-center justify-center rounded-[var(--r-lg)] border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] transition active:scale-95 active:bg-[var(--wn-3)] ${
+            className={`wc-claw-controller-pad flex min-h-[128px] touch-none items-center justify-center rounded-[var(--r-lg)] border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] transition active:scale-95 active:bg-[var(--wn-3)] ${
               playing ? '' : 'opacity-40'
             }`}
             style={dir === -1 && playing ? { borderColor: color, color, background: `${color}18` } : undefined}
@@ -218,7 +234,7 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
               if (playing) grab();
             }}
             onContextMenu={(event) => event.preventDefault()}
-            className={`flex min-h-[128px] touch-none flex-col items-center justify-center gap-1 rounded-[var(--r-lg)] text-base font-extrabold uppercase tracking-[0.14em] text-white shadow-[var(--elev-2)] transition active:scale-95 ${
+            className={`wc-claw-controller-pad flex min-h-[128px] touch-none flex-col items-center justify-center gap-1 rounded-[var(--r-lg)] text-base font-extrabold uppercase tracking-[0.14em] text-white shadow-[var(--elev-2)] transition active:scale-95 ${
               playing ? '' : 'opacity-40'
             }`}
             style={{ background: color }}
@@ -230,7 +246,7 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
           <button
             type="button"
             {...holdProps(1)}
-            className={`flex min-h-[128px] touch-none items-center justify-center rounded-[var(--r-lg)] border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] transition active:scale-95 active:bg-[var(--wn-3)] ${
+            className={`wc-claw-controller-pad flex min-h-[128px] touch-none items-center justify-center rounded-[var(--r-lg)] border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] transition active:scale-95 active:bg-[var(--wn-3)] ${
               playing ? '' : 'opacity-40'
             }`}
             style={dir === 1 && playing ? { borderColor: color, color, background: `${color}18` } : undefined}

@@ -396,6 +396,35 @@
   border-color: var(--wn-4);
 }
 
+/* Full-viewport shell that follows the browser chrome: 100vh stays as the fallback,
+   100dvh takes over where supported so rotating a phone never clips the page. */
+.wc-viewport {
+  height: 100vh;
+  height: 100dvh;
+}
+
+/* Claw controller — short landscape phones: squeeze the pads and chrome so the
+   score and meaning still fit above the controls. */
+@media (max-height: 520px) {
+  .wc-claw-controller {
+    gap: 0.35rem;
+  }
+  .wc-claw-controller-pad {
+    min-height: 84px;
+  }
+  .wc-claw-controller-hint {
+    display: none;
+  }
+  .wc-claw-controller-score {
+    font-size: 2.25rem;
+    line-height: 1;
+  }
+  .wc-claw-controller-meaning {
+    margin-top: 0.15rem;
+    font-size: 1.25rem;
+  }
+}
+
 /* ── Themed scrollbars inside the portal ─────────────────────────────────── */
 .wc-scroll::-webkit-scrollbar {
   width: 8px;
@@ -537,9 +566,9 @@
   color: var(--claw-muted);
 }
 .wc-world-title {
-  font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+  font-size: clamp(1.55rem, 2.3vw, 2.2rem);
   font-weight: 800;
-  line-height: 1.14;
+  line-height: 1.15;
   letter-spacing: -0.02em;
   color: var(--wn-12);
   text-wrap: balance;
@@ -548,10 +577,10 @@
   color: var(--claw-ink);
 }
 .wc-world-copy {
-  margin-top: 0.6rem;
-  max-width: 46ch;
-  font-size: 0.92rem;
-  line-height: 1.65;
+  margin-top: 0.65rem;
+  max-width: 48ch;
+  font-size: 0.95rem;
+  line-height: 1.62;
   color: var(--wn-10);
 }
 .wc-world-claw .wc-world-copy {
@@ -574,10 +603,10 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.8rem;
   width: 100%;
-  max-width: 26rem;
-  padding: 0.8rem 1rem;
+  max-width: 24rem;
+  padding: 0.75rem 0.9rem;
   border: 1px dashed var(--wa-5);
   border-radius: var(--r-lg);
   background:
@@ -1010,6 +1039,9 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
+  width: 100%;
+  max-width: 71rem;
+  margin-inline: auto;
   min-height: 0;
   overflow: hidden;
 }
@@ -1023,35 +1055,40 @@
 }
 .wc-carousel-slide {
   display: flex;
+  align-items: flex-start;
   flex: 0 0 100%;
   min-width: 0;
   min-height: 0;
 }
+/* The world hugs its content and centres itself vertically: no stretched panel with
+   empty bands between the header, the pitch and the footer. */
 .wc-carousel-slide > .wc-world {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   flex-direction: column;
+  width: 100%;
   min-height: 0;
-  padding: clamp(0.9rem, 2vh, 1.5rem) clamp(0.9rem, 1.4vw, 1.5rem);
+  margin-block: auto;
+  padding: clamp(1rem, 2vw, 1.65rem) clamp(1rem, 2.2vw, 1.85rem);
 }
 .wc-carousel .wc-world-head {
   flex: none;
-  padding-bottom: clamp(0.6rem, 1.6vh, 1rem);
-  margin-bottom: clamp(0.7rem, 2vh, 1.25rem);
+  padding-bottom: clamp(0.65rem, 1.5vw, 0.95rem);
+  margin-bottom: clamp(0.85rem, 2vw, 1.25rem);
 }
 .wc-carousel .wc-world-body {
   display: flex;
-  flex: 1 1 auto;
+  flex: none;
   flex-direction: column;
   align-items: stretch;
   justify-content: center;
-  gap: clamp(0.6rem, 1.8vh, 1.5rem);
+  gap: clamp(0.8rem, 2.4vw, 2rem);
   min-height: 0;
 }
 .wc-carousel .wc-world-foot {
   flex: none;
-  margin-top: clamp(0.6rem, 1.8vh, 1.25rem);
-  padding-top: clamp(0.5rem, 1.4vh, 1rem);
+  margin-top: clamp(0.9rem, 2vw, 1.35rem);
+  padding-top: clamp(0.75rem, 1.6vw, 1.05rem);
 }
 @media (min-width: 1024px) {
   .wc-carousel .wc-world-body {
@@ -1066,17 +1103,20 @@
   }
 }
 
-/* The poster is a fixed stage; its artwork scales down to sit inside it. */
+/* The poster stage is sized from its artwork scale, so the scaled cabinet/card is
+   never taller than its frame (the old fixed vh height clipped the claw cabinet). */
 .wc-carousel .wc-art-wordcrew,
 .wc-carousel .wc-art-claw {
   flex: none;
-  height: clamp(10.5rem, 26vh, 19rem);
   min-height: 0;
 }
 .wc-carousel .wc-art-wordcrew {
+  height: calc(19.8rem * var(--wc-card-scale));
   padding: 0.55rem 0.9rem;
 }
 .wc-carousel .wc-art-claw {
+  /* 19rem matches the cabinet's unscaled height; the extra room is the frame padding. */
+  height: calc(19rem * var(--wc-claw-scale) + 0.75rem);
   padding: 0.5rem 0.7rem;
 }
 .wc-carousel .wc-art-card-front {
@@ -1130,17 +1170,26 @@
   outline-offset: 1px;
 }
 
-/* Short windows: shrink the stage before the words get cut. */
+/* Short windows: shrink the whole poster (stage follows the artwork scale). */
 @media (max-height: 700px) {
   .wc-carousel {
     --wc-card-scale: 0.86;
     --wc-claw-scale: 0.86;
   }
-  .wc-carousel .wc-art-wordcrew,
-  .wc-carousel .wc-art-claw {
-    height: clamp(9.5rem, 24vh, 16rem);
+  .wc-carousel .wc-world-copy {
+    font-size: 0.88rem;
+    line-height: 1.5;
   }
   .wc-carousel .wc-world-meta {
+    display: none;
+  }
+}
+@media (min-width: 1024px) and (max-height: 620px) {
+  .wc-carousel {
+    --wc-card-scale: 0.72;
+    --wc-claw-scale: 0.72;
+  }
+  .wc-carousel .wc-world-tags {
     display: none;
   }
 }
@@ -1151,15 +1200,15 @@
     --wc-card-scale: 0.7;
     --wc-claw-scale: 0.7;
   }
-  .wc-carousel .wc-art-wordcrew,
-  .wc-carousel .wc-art-claw {
-    height: clamp(8rem, 22vh, 14rem);
-  }
   .wc-carousel .wc-art-wordcrew {
     order: -1;
   }
+  /* The cabinet is shorter in this compact portrait layout, so its stage follows. */
+  .wc-carousel .wc-art-claw {
+    height: calc(15.4rem * var(--wc-claw-scale) + 0.75rem);
+  }
   .wc-carousel .wc-world-body {
-    gap: 0.5rem;
+    gap: 0.65rem;
   }
   .wc-carousel .wc-world-head {
     gap: 0.6rem;
@@ -1234,12 +1283,8 @@
     --wc-card-scale: 0.64;
     --wc-claw-scale: 0.62;
   }
-  .wc-carousel .wc-art-wordcrew,
-  .wc-carousel .wc-art-claw {
-    height: clamp(8rem, 22vh, 12rem);
-  }
   .wc-carousel .wc-world-body {
-    gap: 0.4rem;
+    gap: 0.5rem;
   }
   .wc-carousel .wc-world-cta {
     margin-top: 0.65rem;
@@ -1270,10 +1315,6 @@
     --wc-card-scale: 0.62;
     --wc-claw-scale: 0.6;
   }
-  .wc-carousel .wc-art-wordcrew,
-  .wc-carousel .wc-art-claw {
-    height: clamp(8rem, 23vh, 11rem);
-  }
   .wc-carousel .wc-world-cta {
     margin-top: 0.55rem;
   }
@@ -1301,8 +1342,8 @@
   }
 }
 
-/* Very short viewports (landscape phones) — fall back to a normal scroll. */
-@media (max-width: 1023px) and (max-height: 660px) {
+/* Very short viewports (landscape phones, squat windows) — fall back to a normal scroll. */
+@media (min-width: 1024px) and (max-height: 560px), (max-width: 1023px) and (max-height: 660px) {
   .wc-shell-games {
     overflow-y: auto;
   }

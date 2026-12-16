@@ -1234,7 +1234,7 @@ const App: React.FC = () => {
   const showPwaUpdatePill = pwaUpdateReady && !dismissedPwaUpdate && isStaticScreen && !showMajorUpdateNotice;
 
   return (
-    <div className={`h-screen flex flex-col items-center text-light-text selection:bg-cyber-purple selection:text-white overflow-hidden justify-center ${view === 'dashboard' || isExam || view === 'claw' ? 'wc-theme bg-[var(--page-bg)]' : 'bg-[var(--surface-0)]'} ${isFullscreen || view === 'dashboard' || isExam || view === 'claw' || showLanding ? 'p-0' : 'p-2 sm:p-3'}`}>
+    <div className={`wc-viewport flex flex-col items-center text-light-text selection:bg-cyber-purple selection:text-white overflow-hidden justify-center ${view === 'dashboard' || isExam || view === 'claw' ? 'wc-theme bg-[var(--page-bg)]' : 'bg-[var(--surface-0)]'} ${isFullscreen || view === 'dashboard' || isExam || view === 'claw' || showLanding ? 'p-0' : 'p-2 sm:p-3'}`}>
       <BackgroundMusicPlayer 
         volume={musicVolume * musicGain} 
         musicUrl={showLanding ? null : (activeMusicOverride || activeMusicUrl)} 

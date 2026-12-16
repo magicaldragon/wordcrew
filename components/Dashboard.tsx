@@ -694,11 +694,11 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
                       value={fact.value}
                       className="text-xl font-bold tabular-nums text-[var(--wn-12)]"
                     />
-                    <p className="text-[0.7rem] text-[var(--wn-9)]">{fact.label}</p>
+                    <p className="text-xs text-[var(--wn-9)]">{fact.label}</p>
                   </div>
                 ))}
               </div>
-              <p className="wc-world-meta mt-1 text-[0.7rem] text-[var(--wn-9)]">{t.games.game.meta}</p>
+              <p className="wc-world-meta mt-1 text-xs text-[var(--wn-9)]">{t.games.game.meta}</p>
             </div>
 
             {!dailyDoneToday && (
@@ -708,7 +708,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ isUnlocked, entitlements, 
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-[var(--wn-12)]">{t.games.dailyTitle}</p>
-                  <p className="mt-0.5 text-[0.7rem] leading-relaxed text-[var(--wn-9)]">
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--wn-9)]">
                     {(progress?.dailyStreak ?? 0) > 0
                       ? t.games.dailyStreak(progress?.dailyStreak ?? 0)
                       : t.games.dailyFresh}

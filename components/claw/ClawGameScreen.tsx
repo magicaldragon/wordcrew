@@ -324,6 +324,8 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
   /** Length of one round in ms, frozen at Start so a settings change cannot move it. */
   const roundMsRef = useRef(settings.roundSeconds * 1000);
   const fieldRef = useRef<HTMLDivElement | null>(null);
+  /** Playfield size the current bubble layout was measured against. */
+  const fieldSizeRef = useRef({ width: 0, height: 0 });
   const bubbleEls = useRef<Record<string, HTMLDivElement | null>>({});
   const bubbleStateRef = useRef<Bubble[]>([]);
   const clawEls = useRef<Partial<Record<ClawPlayerId, HTMLDivElement | null>>>({});
@@ -367,6 +369,15 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     setSettings({ ...DEFAULT_CLAW_SETTINGS });
     saveClawSettings(DEFAULT_CLAW_SETTINGS);
   };
+
+  // The game screen works in portrait and landscape alike — never stay locked to one.
+  useEffect(() => {
+    try {
+      screen.orientation?.unlock?.();
+    } catch {
+      /* Orientation locking needs fullscreen; nothing to unlock otherwise. */
+    }
+  }, []);
 
   // ── Room lifecycle ────────────────────────────────────────────────────────
   useEffect(() => {
@@ -591,20 +602,51 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
     onExit();
   };
 
-  // ── Bubble layout for each round ──────────────────────────────────────────
-  useLayoutEffect(() => {
-    if (phase !== 'playing' || !round) {
-      bubbleStateRef.current = [];
-      setBubbles([]);
-      return;
-    }
+  // ── Bubble layout for each round, reused whenever the playfield resizes ───
+  const layoutField = useCallback((fresh: boolean) => {
     const field = fieldRef.current;
-    const width = field?.clientWidth || 900;
-    const height = field?.clientHeight || 520;
-    const size = Math.max(62, Math.min(132, Math.min(width, height) * 0.17));
-    const layout = makeBubbles(round.options, correctIdRef.current, size, width, height);
-    bubbleStateRef.current = layout;
-    setBubbles(layout);
+    if (!field) return;
+    const width = field.clientWidth || 900;
+    const height = field.clientHeight || 520;
+    const prev = fieldSizeRef.current;
+    const size = Math.max(54, Math.min(132, Math.min(width, height) * 0.17));
+    const current = roundRef.current;
+
+    if (fresh || bubbleStateRef.current.length === 0 || prev.width === 0) {
+      if (!current) {
+        bubbleStateRef.current = [];
+        setBubbles([]);
+        return;
+      }
+      const layout = makeBubbles(current.options, correctIdRef.current, size, width, height);
+      bubbleStateRef.current = layout;
+      setBubbles(layout);
+    } else {
+      // Same round, different viewport (phone rotated, window resized): rescale the
+      // existing positions instead of re-rolling so the words stay where players saw them.
+      const sx = prev.width > 0 ? width / prev.width : 1;
+      const sy = prev.height > 0 ? height / prev.height : 1;
+      const minX = size / 2 + 6;
+      const maxX = Math.max(minX, width - size / 2 - 6);
+      const minY = size / 2 + 26;
+      const maxY = Math.max(minY, height - size / 2 - 26);
+      for (const bubble of bubbleStateRef.current) {
+        bubble.size = size;
+        bubble.x = clamp(bubble.x * sx, minX, maxX);
+        bubble.y = clamp(bubble.y * sy, minY, maxY);
+        const el = bubbleEls.current[bubble.id];
+        if (el) {
+          el.style.width = `${size}px`;
+          el.style.height = `${size}px`;
+          el.style.transform = `translate3d(${bubble.x - size / 2}px, ${
+            bubble.y - size / 2
+          }px, 0)`;
+        }
+      }
+      setBubbles(bubbleStateRef.current.map((bubble) => ({ ...bubble })));
+    }
+
+    fieldSizeRef.current = { width, height };
 
     for (const player of CLAW_PLAYERS) {
       const claw = clawsRef.current[player];
@@ -618,7 +660,47 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
       const arm = armEls.current[player];
       if (arm) arm.style.height = '0px';
     }
-  }, [phase, round?.index]);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (phase !== 'playing' || !round) {
+      bubbleStateRef.current = [];
+      fieldSizeRef.current = { width: 0, height: 0 };
+      setBubbles([]);
+      return;
+    }
+    layoutField(true);
+  }, [phase, round?.index, layoutField]);
+
+  // Free portrait/landscape rotation: refit bubbles and claws on every field resize.
+  useEffect(() => {
+    if (phase !== 'playing') return;
+    const field = fieldRef.current;
+    if (!field || typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const schedule = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const width = field.clientWidth;
+        const height = field.clientHeight;
+        if (
+          width === fieldSizeRef.current.width &&
+          height === fieldSizeRef.current.height
+        ) {
+          return;
+        }
+        layoutField(false);
+      });
+    };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(field);
+    window.addEventListener('orientationchange', schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener('orientationchange', schedule);
+    };
+  }, [phase, layoutField]);
 
   // ── Clock: round deadline, total play time and the pause between rounds ───
   useEffect(() => {
@@ -804,17 +886,17 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
   const renderScoreBox = (player: ClawPlayerId) => (
     <div
-      className="flex min-w-[92px] flex-col items-center justify-center rounded-[var(--r-md)] border-2 px-3 py-1.5"
+      className="flex min-w-[64px] flex-col items-center justify-center rounded-[var(--r-md)] border-2 px-2 py-1 sm:min-w-[92px] sm:px-3 sm:py-1.5"
       style={{ borderColor: playerColor(player), background: `${playerColor(player)}14` }}
     >
       <span
-        className="text-[0.62rem] font-bold uppercase tracking-[0.12em]"
+        className="text-[0.58rem] font-bold uppercase tracking-[0.1em] sm:text-[0.62rem] sm:tracking-[0.12em]"
         style={{ color: playerColor(player) }}
       >
         {player === 'p1' ? t.host.player1 : t.host.player2}
       </span>
       <span
-        className="text-xl font-extrabold tabular-nums leading-tight"
+        className="text-lg font-extrabold tabular-nums leading-tight sm:text-xl"
         style={{ color: playerColor(player) }}
       >
         {scores[player]}
@@ -882,7 +964,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
   if (phase === 'boot' || phase === 'error') {
     return (
-      <div className="wc-theme flex h-screen w-full flex-col items-center justify-center gap-4 bg-[var(--page-bg)] px-6 text-center text-[var(--wn-12)]">
+      <div className="wc-theme wc-viewport flex w-full flex-col items-center justify-center gap-4 bg-[var(--page-bg)] px-6 text-center text-[var(--wn-12)]">
         <span className="flex h-14 w-14 items-center justify-center rounded-[var(--r-lg)] bg-[var(--wa-2)] text-[var(--wa-11)]">
           <Icon name="gamepad" size={26} />
         </span>
@@ -898,7 +980,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
   if (phase === 'lobby') {
     return (
-      <div className="wc-theme h-screen w-full overflow-y-auto bg-[var(--page-bg)] text-[var(--wn-12)]">
+      <div className="wc-theme wc-viewport w-full overflow-y-auto bg-[var(--page-bg)] text-[var(--wn-12)]">
         <BackgroundMusicPlayer
           volume={(settings.musicVolume / 100) * MUSIC_GAIN_SETUP}
           musicUrl={musicUrl}
@@ -1003,7 +1085,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
   if (phase === 'ended') {
     return (
-      <div className="wc-theme flex h-screen w-full flex-col items-center justify-center gap-5 bg-[var(--page-bg)] px-6 text-center text-[var(--wn-12)]">
+      <div className="wc-theme wc-viewport flex w-full flex-col items-center justify-center gap-5 bg-[var(--page-bg)] px-6 text-center text-[var(--wn-12)]">
         <span className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--wa-2)] text-3xl" aria-hidden="true">
           🏆
         </span>
@@ -1027,7 +1109,7 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
   }
 
   return (
-    <div className="wc-theme flex h-screen w-full flex-col overflow-hidden bg-[var(--page-bg)] text-[var(--wn-12)]">
+    <div className="wc-theme wc-viewport flex w-full flex-col overflow-hidden bg-[var(--page-bg)] text-[var(--wn-12)]">
       <BackgroundMusicPlayer
         volume={(settings.musicVolume / 100) * MUSIC_GAIN_GAME}
         musicUrl={musicUrl}
@@ -1036,11 +1118,13 @@ export const ClawGameScreen: React.FC<ClawGameScreenProps> = ({ onExit }) => {
 
       {/* Top HUD — meaning on the left, one score box per player, exactly like the sketch. */}
       <div className="flex items-stretch gap-2 px-3 pt-3 sm:gap-3 sm:px-4">
-        <div className="wc-card flex min-w-0 flex-1 flex-col justify-center px-4 py-2 sm:px-5">
-          <span className="text-[0.6rem] font-bold uppercase tracking-[0.18em] text-[var(--wn-9)]">
+        <div className="wc-card flex min-w-0 flex-1 flex-col justify-center px-3 py-1.5 sm:px-5 sm:py-2">
+          <span className="text-[0.55rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)] sm:text-[0.6rem] sm:tracking-[0.18em]">
             {t.host.meaningLabel}
           </span>
-          <p className="truncate text-2xl font-extrabold leading-tight sm:text-3xl">{round?.meaning}</p>
+          <p className="truncate text-lg font-extrabold leading-tight sm:text-2xl md:text-3xl">
+            {round?.meaning}
+          </p>
         </div>
         {renderScoreBox('p1')}
         {renderScoreBox('p2')}
