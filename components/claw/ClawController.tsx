@@ -41,18 +41,46 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
   const [room, setRoom] = useState<ClawRoom | null>(null);
   const [status, setStatus] = useState<Status>('connecting');
   const [dir, setDir] = useState<-1 | 0 | 1>(0);
+  const [grabTick, setGrabTick] = useState(0);
 
   const joinedAtRef = useRef(Date.now());
   const dirRef = useRef<-1 | 0 | 1>(0);
   const loadedRef = useRef(false);
 
-  // The controller works in portrait and landscape alike — never stay locked to one.
+  // Gamepad feel: keep the handset in landscape. The lock needs fullscreen on some
+  // browsers, so retry on the first touch; CSS rotates the handset 90° as fallback.
   useEffect(() => {
-    try {
-      screen.orientation?.unlock?.();
-    } catch {
-      /* Orientation locking needs fullscreen; nothing to unlock otherwise. */
-    }
+    const lockLandscape = async () => {
+      try {
+        const orientation = screen.orientation as ScreenOrientation & {
+          lock?: (mode: string) => Promise<void>;
+        };
+        if (typeof orientation?.lock === 'function') {
+          await orientation.lock('landscape');
+        }
+      } catch {
+        /* Unsupported or not fullscreen — the rotated handset still works. */
+      }
+    };
+    void lockLandscape();
+    const onFirstTouch = () => {
+      if (!window.matchMedia('(orientation: portrait)').matches) return;
+      const root = document.documentElement;
+      try {
+        const request = root.requestFullscreen?.bind(root);
+        if (request) {
+          void request()
+            .then(() => lockLandscape())
+            .catch(() => undefined);
+        } else {
+          void lockLandscape();
+        }
+      } catch {
+        /* Ignore — rotation fallback remains. */
+      }
+    };
+    window.addEventListener('pointerdown', onFirstTouch, { once: true });
+    return () => window.removeEventListener('pointerdown', onFirstTouch);
   }, []);
 
   useEffect(() => {
@@ -111,6 +139,7 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       navigator.vibrate(18);
     }
+    setGrabTick((tick) => tick + 1);
     void pressClawGrab(roomCode, player, joinedAtRef.current).catch(() => setStatus('offline'));
   };
 
@@ -140,6 +169,28 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
     return t.controller.playing;
   })();
 
+  const isBoss = room?.round?.mode === 'boss';
+  const bossHp = room?.round?.bossHp ?? 0;
+  const bossMax = room?.round?.bossMaxHp ?? 10;
+  const bossPct = bossMax > 0 ? Math.max(0, Math.min(100, (bossHp / bossMax) * 100)) : 0;
+
+  const linkState =
+    status !== 'ready'
+      ? 'wait'
+      : room?.status === 'playing'
+        ? 'live'
+        : room?.status === 'ended'
+          ? 'ended'
+          : 'idle';
+  const linkLabel =
+    status === 'ready'
+      ? room?.status === 'playing'
+        ? t.controller.live
+        : room?.status === 'ended'
+          ? t.controller.finished
+          : t.controller.standby
+      : '';
+
   const holdProps = (next: -1 | 1) => ({
     onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -152,90 +203,116 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
   });
 
   return (
-    <div className="wc-theme wc-arena wc-viewport flex w-full select-none flex-col overflow-hidden text-[var(--wn-12)]">
-      <header className="flex items-center justify-between gap-2 px-4 pt-4">
-        <span
-          className="inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 text-sm font-extrabold"
-          style={{ borderColor: color, color }}
-        >
-          <Icon name="gamepad" size={16} />
-          {player === 'p1' ? t.controller.player(1) : t.controller.player(2)}
-        </span>
-        {onExit && (
-          <button type="button" className="wc-icon-btn" onClick={onExit} aria-label={t.host.exit}>
-            <Icon name="close" size={16} />
-          </button>
-        )}
+    <div
+      className="wc-theme wc-arena wc-viewport wc-phone flex w-full select-none flex-col overflow-hidden text-[var(--wn-12)]"
+      style={{ '--pc': color, '--pc-soft': `${color}26`, '--pc-glow': `${color}66` } as React.CSSProperties}
+    >
+      <header className="wc-phone-top">
+        <div className="wc-phone-id">
+          <span className="wc-phone-id-icon" aria-hidden="true">
+            <Icon name="gamepad" size={16} />
+          </span>
+          <span className="wc-phone-id-text">
+            <span className="wc-phone-id-name">
+              {player === 'p1' ? t.controller.player(1) : t.controller.player(2)}
+            </span>
+            <span className="wc-phone-id-room">#{roomCode}</span>
+          </span>
+        </div>
+        <div className="wc-phone-top-actions">
+          <span className={`wc-phone-link wc-phone-link-${linkState}`} title={statusText} aria-label={statusText}>
+            <span className="wc-phone-link-dot" aria-hidden="true" />
+            {linkLabel && <span>{linkLabel}</span>}
+          </span>
+          {onExit && (
+            <button type="button" className="wc-phone-exit" onClick={onExit} aria-label={t.host.exit}>
+              <Icon name="close" size={16} />
+            </button>
+          )}
+        </div>
       </header>
 
-      <div className="wc-claw-controller flex min-h-0 flex-1 flex-col items-center justify-center gap-4 px-5 text-center">
-        <div className="flex items-end gap-6">
-          <div className="flex flex-col items-center">
-            <span className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)]">
-              {t.controller.score}
-            </span>
-            <span
-              className="wc-claw-controller-score text-5xl font-extrabold tabular-nums leading-none"
-              style={{ color }}
+      <div className="wc-phone-body">
+        {/* Left thumb: steering rocker, like a gamepad d-pad */}
+        <div className="wc-phone-side wc-phone-side-left">
+          <div className="wc-phone-rocker">
+            <button
+              type="button"
+              {...holdProps(-1)}
+              className={`wc-claw-controller-pad wc-phone-pad ${playing ? '' : 'opacity-40'}`}
+              data-pressed={dir === -1 && playing ? '1' : undefined}
+              aria-label={t.controller.moveLeft}
             >
-              {score}
-            </span>
-          </div>
-          <div className="flex flex-col items-center pb-1">
-            <span className="text-[0.6rem] font-bold uppercase tracking-[0.12em] text-[var(--wn-8)]">
-              {other === 'p1' ? t.host.player1 : t.host.player2}
-            </span>
-            <span className="text-xl font-bold tabular-nums" style={{ color: otherColor, opacity: 0.7 }}>
-              {otherScore}
-            </span>
+              <Icon name="arrowLeft" size={42} />
+            </button>
+            <button
+              type="button"
+              {...holdProps(1)}
+              className={`wc-claw-controller-pad wc-phone-pad ${playing ? '' : 'opacity-40'}`}
+              data-pressed={dir === 1 && playing ? '1' : undefined}
+              aria-label={t.controller.moveRight}
+            >
+              <Icon name="arrowRight" size={42} />
+            </button>
           </div>
         </div>
 
-        {playing && room?.round && (
-          <div className="w-full max-w-sm">
-            <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)]">
-              {room.round.mode === 'boss'
-                ? t.host.bossRound(room.round.index)
-                : t.host.roundOnly(room.round.index)}
-            </p>
-            <p className="wc-claw-controller-meaning mt-1 text-2xl font-extrabold leading-tight">
-              {room.round.meaning}
-            </p>
-            {room.round.mode === 'boss' && (
-              <p className="mt-1 text-xs font-extrabold uppercase tracking-[0.12em] text-[#fda4af]">
-                {t.host.bossHp(room.round.bossHp ?? 0, room.round.bossMaxHp ?? 10)}
-              </p>
-            )}
-          </div>
-        )}
-
-        <p className="max-w-xs text-sm leading-relaxed text-[var(--wn-10)]">{statusText}</p>
-
-        {status === 'ready' && room?.status === 'ended' && winnerText && (
-          <p className="text-lg font-bold text-[var(--wa-11)]">{winnerText}</p>
-        )}
-
-        {!playing && status === 'ready' && room?.status === 'lobby' && (
-          <p className="max-w-xs text-xs leading-relaxed text-[var(--wn-9)]">{t.controller.waiting}</p>
-        )}
-      </div>
-
-      <div className="px-4 pb-5">
-        <p className="wc-claw-controller-hint mb-2 text-center text-[0.68rem] leading-snug text-[var(--wn-9)]">
-          {t.controller.hint}
-        </p>
-        <div className="mx-auto grid w-full max-w-xl grid-cols-[1fr_1.25fr_1fr] gap-3">
-          <button
-            type="button"
-            {...holdProps(-1)}
-            className={`wc-claw-controller-pad flex min-h-[128px] touch-none items-center justify-center border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] ${
-              playing ? '' : 'opacity-40'
-            }`}
-            style={dir === -1 && playing ? { borderColor: color, color, background: `${color}22` } : undefined}
-            aria-label={t.controller.moveLeft}
+        <main className="wc-claw-controller wc-phone-center">
+          <section
+            className="wc-phone-score"
+            style={{ background: `linear-gradient(180deg, ${color}30 0%, rgba(6, 20, 27, 0.94) 66%)` }}
           >
-            <Icon name="arrowLeft" size={44} />
-          </button>
+            <div className="wc-phone-score-main">
+              <span className="wc-phone-score-label">{t.controller.score}</span>
+              <span className="wc-claw-controller-score wc-phone-score-value">{score}</span>
+            </div>
+            <span className="wc-phone-score-vs" aria-hidden="true">
+              VS
+            </span>
+            <div className="wc-phone-score-rival">
+              <span className="wc-phone-rival-label">
+                {other === 'p1' ? t.host.player1 : t.host.player2}
+              </span>
+              <span className="wc-phone-rival-value" style={{ color: otherColor }}>
+                {otherScore}
+              </span>
+            </div>
+          </section>
+
+          {playing && room?.round ? (
+            <section className={`wc-phone-prompt${isBoss ? ' wc-phone-prompt-boss' : ''}`}>
+              <div className="wc-phone-prompt-head">
+                <span className="wc-phone-pill">
+                  {isBoss ? t.host.bossRound(room.round.index) : t.host.roundOnly(room.round.index)}
+                </span>
+                {isBoss && <span className="wc-phone-boss-hp">{t.host.bossHp(bossHp, bossMax)}</span>}
+              </div>
+              <p className="wc-claw-controller-meaning wc-phone-meaning">{room.round.meaning}</p>
+              {isBoss && (
+                <div className="wc-phone-boss-bar" aria-hidden="true">
+                  <span className="wc-phone-boss-bar-fill" style={{ width: `${bossPct}%` }} />
+                </div>
+              )}
+              <p className="wc-phone-prompt-note">{statusText}</p>
+            </section>
+          ) : (
+            <section className="wc-phone-prompt wc-phone-prompt-idle">
+              <span className="wc-phone-idle-icon" aria-hidden="true">
+                <ClawGrabIcon size={38} />
+              </span>
+              {status === 'ready' && room?.status === 'ended' && winnerText && (
+                <p className="wc-phone-winner">{winnerText}</p>
+              )}
+              <p className="wc-phone-idle-text">{statusText}</p>
+              {status === 'ready' && room?.status === 'lobby' && (
+                <p className="wc-phone-idle-sub">{t.controller.waiting}</p>
+              )}
+            </section>
+          )}
+        </main>
+
+        {/* Right thumb: chunky trigger for grabbing */}
+        <div className="wc-phone-side wc-phone-side-right">
           <button
             type="button"
             onPointerDown={(event) => {
@@ -243,30 +320,22 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
               if (playing) grab();
             }}
             onContextMenu={(event) => event.preventDefault()}
-            className={`wc-claw-controller-grab flex min-h-[128px] touch-none flex-col items-center justify-center gap-1 text-base font-extrabold uppercase tracking-[0.14em] text-white ${
-              playing ? '' : 'opacity-40'
-            }`}
+            className={`wc-claw-controller-grab wc-phone-trigger ${playing ? '' : 'opacity-40'}`}
             style={{
               background: `linear-gradient(180deg, ${color} 0%, ${color}cc 52%, ${color}99 100%)`,
             }}
             aria-label={t.controller.grab}
           >
-            <ClawGrabIcon size={46} className="wc-claw-controller-grab-icon" />
-            {t.controller.grab}
-          </button>
-          <button
-            type="button"
-            {...holdProps(1)}
-            className={`wc-claw-controller-pad flex min-h-[128px] touch-none items-center justify-center border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] ${
-              playing ? '' : 'opacity-40'
-            }`}
-            style={dir === 1 && playing ? { borderColor: color, color, background: `${color}22` } : undefined}
-            aria-label={t.controller.moveRight}
-          >
-            <Icon name="arrowRight" size={44} />
+            {grabTick > 0 && <span key={grabTick} className="wc-phone-grab-ripple" aria-hidden="true" />}
+            <ClawGrabIcon size={52} className="wc-claw-controller-grab-icon" />
+            <span className="wc-phone-grab-label">{t.controller.grab}</span>
           </button>
         </div>
       </div>
+
+      <footer className="wc-phone-controls">
+        <p className="wc-claw-controller-hint wc-phone-hint">{t.controller.hint}</p>
+      </footer>
     </div>
   );
 };

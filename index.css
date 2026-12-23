@@ -403,28 +403,6 @@
   height: 100dvh;
 }
 
-/* Claw controller — short landscape phones: squeeze the pads and chrome so the
-   score and meaning still fit above the controls. */
-@media (max-height: 520px) {
-  .wc-claw-controller {
-    gap: 0.35rem;
-  }
-  .wc-claw-controller-pad {
-    min-height: 84px;
-  }
-  .wc-claw-controller-hint {
-    display: none;
-  }
-  .wc-claw-controller-score {
-    font-size: 2.25rem;
-    line-height: 1;
-  }
-  .wc-claw-controller-meaning {
-    margin-top: 0.15rem;
-    font-size: 1.25rem;
-  }
-}
-
 /* ── Themed scrollbars inside the portal ─────────────────────────────────── */
 .wc-scroll::-webkit-scrollbar {
   width: 8px;
@@ -685,10 +663,470 @@
     inset 0 2px 0 rgba(255, 255, 255, 0.5);
 }
 
-/* Claw controller — chunky arcade pads that respond under the thumb. */
+/* ── Claw controller — phone handset that lives in the dark arcade tank ─── */
+.wc-phone {
+  position: relative;
+  isolation: isolate;
+}
+.wc-phone::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(120% 48% at 50% 0%, var(--pc-soft, transparent) 0%, transparent 70%),
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    44px 44px,
+    44px 44px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 78%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 78%);
+}
+.wc-phone-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 0.45rem);
+  padding-left: max(0.9rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.9rem, env(safe-area-inset-right, 0px));
+}
+.wc-phone-id {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.2rem 0.8rem 0.2rem 0.24rem;
+  border: 1px solid var(--pc, rgba(94, 234, 212, 0.4));
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(14, 34, 44, 0.92), rgba(6, 18, 25, 0.88));
+  box-shadow:
+    0 0 22px var(--pc-glow, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.wc-phone-id-icon {
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--pc, #5eead4);
+  color: #04131a;
+  box-shadow: 0 0 14px var(--pc-glow, transparent);
+}
+.wc-phone-id-text {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.05rem;
+  line-height: 1.1;
+  text-align: left;
+}
+.wc-phone-id-name {
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--wn-12);
+}
+.wc-phone-id-room {
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--wn-9);
+}
+.wc-phone-top-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+}
+.wc-phone-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.34rem 0.6rem;
+  border: 1px solid rgba(94, 234, 212, 0.24);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #aef7e8;
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wc-phone-link-dot {
+  height: 0.45rem;
+  width: 0.45rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--wn-7);
+  box-shadow: 0 0 0 rgba(94, 234, 212, 0);
+}
+.wc-phone-link-live {
+  border-color: rgba(94, 234, 212, 0.42);
+  background: rgba(94, 234, 212, 0.1);
+}
+.wc-phone-link-live .wc-phone-link-dot {
+  background: var(--claw-accent);
+  box-shadow: 0 0 8px rgba(94, 234, 212, 0.9);
+  animation: wc-live 1.6s ease-in-out infinite;
+}
+.wc-phone-link-ended .wc-phone-link-dot {
+  background: #f6c56b;
+  box-shadow: 0 0 8px rgba(246, 197, 107, 0.7);
+}
+.wc-phone-link-wait .wc-phone-link-dot {
+  animation: wc-live 1.1s ease-in-out infinite;
+}
+.wc-phone-exit {
+  display: inline-flex;
+  height: 2.1rem;
+  width: 2.1rem;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #c9e6ee;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 120ms var(--ease-out);
+}
+.wc-phone-exit:hover {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(248, 113, 113, 0.18);
+  color: #fecaca;
+}
+.wc-phone-exit:active {
+  transform: scale(0.94);
+}
+
+/* Gamepad body: steering rocker on the left thumb, trigger on the right thumb,
+   score and prompt floating in the middle. */
+.wc-phone-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  align-items: stretch;
+  gap: clamp(0.45rem, 1.6vmin, 1.1rem);
+  padding-top: 0.35rem;
+  padding-left: max(0.85rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.85rem, env(safe-area-inset-right, 0px));
+}
+.wc-phone-side {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.25rem);
+}
+.wc-phone-side-left {
+  justify-content: flex-start;
+}
+.wc-phone-side-right {
+  justify-content: flex-end;
+}
+.wc-phone-rocker {
+  display: flex;
+  gap: clamp(0.35rem, 1vmin, 0.6rem);
+}
+.wc-phone-pad {
+  width: clamp(58px, 15vmin, 98px);
+  height: clamp(96px, 31vmin, 164px);
+  min-height: 0;
+  padding: 0;
+  border-radius: 26px;
+}
+.wc-phone-trigger {
+  width: clamp(104px, 28vmin, 184px);
+  height: clamp(104px, 32vmin, 172px);
+  min-height: 0;
+  padding: 0;
+  border-radius: 34px;
+}
+.wc-phone-center {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.35rem, 1.3vmin, 0.8rem);
+  text-align: center;
+}
+.wc-phone-score {
+  display: flex;
+  width: 100%;
+  max-width: 30rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.5rem, 1.6vmin, 0.9rem);
+  padding: clamp(0.4rem, 1.5vmin, 0.8rem) clamp(0.7rem, 2.4vmin, 1.15rem);
+  border: 1px solid var(--pc, rgba(94, 234, 212, 0.35));
+  border-radius: clamp(16px, 3vmin, 22px);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.45),
+    0 0 28px var(--pc-glow, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.wc-phone-score-main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  text-align: left;
+}
+.wc-phone-score-label {
+  font-size: clamp(0.52rem, 1.4vmin, 0.6rem);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pc, #aef7e8);
+  text-shadow: 0 0 14px var(--pc-glow, transparent);
+}
+.wc-phone-score-value {
+  font-size: clamp(1.9rem, 8vmin, 3.2rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
+  text-shadow: 0 0 20px var(--pc-glow, transparent);
+}
+.wc-phone-score-vs {
+  display: inline-flex;
+  height: clamp(1.5rem, 4.2vmin, 2rem);
+  width: clamp(1.5rem, 4.2vmin, 2rem);
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 0.56rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--wn-9);
+}
+.wc-phone-score-rival {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.1rem;
+  text-align: right;
+}
+.wc-phone-rival-label {
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: clamp(0.5rem, 1.3vmin, 0.58rem);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wn-8);
+}
+.wc-phone-rival-value {
+  font-size: clamp(1.05rem, 3.4vmin, 1.45rem);
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.wc-phone-prompt {
+  display: flex;
+  width: 100%;
+  max-width: 30rem;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(0.25rem, 1vmin, 0.45rem);
+  padding: clamp(0.45rem, 1.7vmin, 0.95rem) clamp(0.7rem, 2.4vmin, 1.1rem)
+    clamp(0.5rem, 1.9vmin, 1rem);
+  border: 1px solid rgba(94, 234, 212, 0.28);
+  border-radius: clamp(16px, 3vmin, 24px);
+  background:
+    radial-gradient(120% 130% at 50% 0%, rgba(94, 234, 212, 0.14) 0%, transparent 62%),
+    linear-gradient(180deg, rgba(12, 32, 42, 0.9), rgba(5, 16, 22, 0.92));
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+.wc-phone-prompt-boss {
+  border-color: rgba(248, 113, 113, 0.5);
+  background:
+    radial-gradient(120% 130% at 50% 0%, rgba(248, 113, 113, 0.2) 0%, transparent 64%),
+    linear-gradient(180deg, rgba(34, 16, 20, 0.92), rgba(12, 12, 18, 0.94));
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.5),
+    0 0 34px rgba(248, 113, 113, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  animation: wc-phone-boss-pulse 1.15s ease-in-out infinite;
+}
+@keyframes wc-phone-boss-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 20px 44px rgba(0, 0, 0, 0.5),
+      0 0 26px rgba(248, 113, 113, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+  50% {
+    box-shadow:
+      0 20px 44px rgba(0, 0, 0, 0.5),
+      0 0 44px rgba(248, 113, 113, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+}
+.wc-phone-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+}
+.wc-phone-pill {
+  padding: 0.22rem 0.65rem;
+  border: 1px solid rgba(94, 234, 212, 0.3);
+  border-radius: 999px;
+  background: rgba(94, 234, 212, 0.08);
+  color: #aef7e8;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wc-phone-prompt-boss .wc-phone-pill {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(248, 113, 113, 0.12);
+  color: #fecaca;
+}
+.wc-phone-boss-hp {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #fda4af;
+  white-space: nowrap;
+}
+.wc-phone-meaning {
+  margin: 0;
+  font-size: clamp(1.1rem, 5.2vmin, 2.1rem);
+  font-weight: 900;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 22px rgba(56, 189, 248, 0.32);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.wc-phone-boss-bar {
+  height: 8px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.wc-phone-boss-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f87171, #fb923c);
+  box-shadow: 0 0 14px rgba(248, 113, 113, 0.6);
+  transition: width 220ms ease;
+}
+.wc-phone-prompt-note {
+  margin: 0;
+  font-size: clamp(0.6rem, 1.7vmin, 0.76rem);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--wn-9);
+}
+.wc-phone-prompt-idle {
+  gap: clamp(0.3rem, 1vmin, 0.6rem);
+  padding: clamp(0.6rem, 2.2vmin, 1.35rem) clamp(0.7rem, 2.4vmin, 1.1rem);
+}
+.wc-phone-idle-icon {
+  display: inline-flex;
+  height: clamp(2.5rem, 9vmin, 4.2rem);
+  width: clamp(2.5rem, 9vmin, 4.2rem);
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 20%, rgba(94, 234, 212, 0.28), rgba(6, 18, 25, 0.9));
+  color: #aef7e8;
+  box-shadow:
+    0 0 30px rgba(94, 234, 212, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  animation: wc-phone-idle-bob 2.4s ease-in-out infinite;
+}
+@keyframes wc-phone-idle-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.wc-phone-idle-text {
+  margin: 0;
+  max-width: 20rem;
+  font-size: clamp(0.74rem, 2.1vmin, 0.88rem);
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--wn-11);
+}
+.wc-phone-idle-sub {
+  margin: 0;
+  max-width: 20rem;
+  font-size: clamp(0.62rem, 1.7vmin, 0.72rem);
+  line-height: 1.4;
+  color: var(--wn-9);
+}
+.wc-phone-winner {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #f6c56b;
+  text-shadow: 0 0 22px rgba(246, 197, 107, 0.4);
+}
+
+.wc-phone-controls {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 0 1rem calc(env(safe-area-inset-bottom, 0px) + 0.3rem);
+}
+.wc-phone-hint {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(0.52rem, 1.4vmin, 0.62rem);
+  line-height: 1.35;
+  color: var(--wn-9);
+  opacity: 0.85;
+}
+
+/* Chunky arcade buttons that respond under the thumb. */
 .wc-claw-controller-pad,
 .wc-claw-controller-grab {
-  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   touch-action: none;
@@ -700,35 +1138,211 @@
     color 120ms ease;
 }
 .wc-claw-controller-pad {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgba(94, 234, 212, 0.22);
+  background: linear-gradient(180deg, rgba(18, 44, 56, 0.95), rgba(8, 22, 30, 0.95));
+  color: var(--wn-11);
   box-shadow:
-    0 6px 0 rgba(2, 12, 18, 0.85),
-    0 12px 24px rgba(0, 0, 0, 0.4),
-    inset 0 2px 0 rgba(255, 255, 255, 0.14);
+    0 7px 0 rgba(2, 10, 15, 0.9),
+    0 14px 26px rgba(0, 0, 0, 0.45),
+    inset 0 2px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.35);
 }
-.wc-claw-controller-pad:active {
+.wc-claw-controller-pad::after {
+  content: '';
+  position: absolute;
+  inset: 6px 12px auto 12px;
+  height: 34%;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), transparent);
+  pointer-events: none;
+}
+.wc-claw-controller-pad[data-pressed='1'] {
   transform: translateY(4px);
+  border-color: var(--pc, #5eead4);
+  color: var(--pc, #5eead4);
+  background-image:
+    radial-gradient(120% 100% at 50% 0%, var(--pc-soft, rgba(94, 234, 212, 0.15)), transparent 72%),
+    linear-gradient(180deg, rgba(18, 44, 56, 0.95), rgba(8, 22, 30, 0.95));
   box-shadow:
-    0 2px 0 rgba(2, 12, 18, 0.85),
-    0 6px 12px rgba(0, 0, 0, 0.35),
+    0 2px 0 rgba(2, 10, 15, 0.9),
+    0 6px 12px rgba(0, 0, 0, 0.4),
+    0 0 26px var(--pc-glow, transparent),
     inset 0 2px 0 rgba(255, 255, 255, 0.1);
 }
 .wc-claw-controller-grab {
-  border: 2px solid rgba(255, 255, 255, 0.3);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  border: 2px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff;
   box-shadow:
-    0 8px 0 rgba(0, 0, 0, 0.35),
-    0 16px 30px rgba(0, 0, 0, 0.4),
-    inset 0 2px 0 rgba(255, 255, 255, 0.35),
-    inset 0 -8px 16px rgba(0, 0, 0, 0.25);
+    0 9px 0 rgba(0, 0, 0, 0.4),
+    0 18px 34px var(--pc-glow, rgba(0, 0, 0, 0.4)),
+    inset 0 2px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.28);
+}
+.wc-claw-controller-grab::before {
+  content: '';
+  position: absolute;
+  inset: 6px 12px auto 12px;
+  height: 34%;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.32), transparent);
+  pointer-events: none;
 }
 .wc-claw-controller-grab:active {
-  transform: translateY(5px) scale(0.98);
+  transform: translateY(6px) scale(0.985);
   box-shadow:
-    0 3px 0 rgba(0, 0, 0, 0.35),
-    0 8px 16px rgba(0, 0, 0, 0.35),
-    inset 0 2px 0 rgba(255, 255, 255, 0.25);
+    0 3px 0 rgba(0, 0, 0, 0.4),
+    0 8px 16px var(--pc-glow, rgba(0, 0, 0, 0.35)),
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -6px 12px rgba(0, 0, 0, 0.22);
 }
 .wc-claw-controller-grab-icon {
-  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
+  position: relative;
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.4));
+}
+.wc-phone-grab-label {
+  position: relative;
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.wc-phone-grab-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.55), transparent 62%);
+  pointer-events: none;
+  animation: wc-phone-grab-ripple 420ms ease-out forwards;
+}
+@keyframes wc-phone-grab-ripple {
+  from {
+    opacity: 0.9;
+    transform: scale(0.72);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+
+/* Fallback when the browser refuses the orientation lock: turn the handset 90° so the
+   gamepad still sits in landscape (the user just rotates the phone the other way). */
+@media (orientation: portrait) {
+  .wc-phone {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 100vh;
+    height: 100vw;
+    width: 100dvh;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+    transform-origin: center;
+  }
+}
+
+/* Very short landscape phones: tighten the chrome so the thumbs keep their room.
+   (Sizes already scale with vmin, so this only kicks in below the usual handset height.) */
+@media (max-height: 360px) {
+  .wc-phone-top {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 0.3rem);
+    padding-left: max(0.6rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.6rem, env(safe-area-inset-right, 0px));
+  }
+  .wc-phone-id {
+    padding: 0.14rem 0.65rem 0.14rem 0.2rem;
+  }
+  .wc-phone-id-icon {
+    height: 1.5rem;
+    width: 1.5rem;
+  }
+  .wc-phone-id-name {
+    font-size: 0.66rem;
+  }
+  .wc-phone-exit {
+    height: 1.75rem;
+    width: 1.75rem;
+  }
+  .wc-phone-body {
+    gap: 0.5rem;
+    padding-top: 0.25rem;
+    padding-left: max(0.6rem, env(safe-area-inset-left, 0px));
+    padding-right: max(0.6rem, env(safe-area-inset-right, 0px));
+  }
+  .wc-phone-pad {
+    width: clamp(48px, 13vmin, 74px);
+    height: clamp(72px, 24vmin, 108px);
+    border-radius: 20px;
+  }
+  .wc-phone-pad svg {
+    width: 32px;
+    height: 32px;
+  }
+  .wc-phone-trigger {
+    width: clamp(84px, 24vmin, 128px);
+    height: clamp(84px, 26vmin, 132px);
+    border-radius: 26px;
+  }
+  .wc-phone-trigger .wc-claw-controller-grab-icon {
+    width: 38px;
+    height: 38px;
+  }
+  .wc-phone-score {
+    padding: 0.35rem 0.75rem;
+    border-radius: 16px;
+  }
+  .wc-phone-score-value {
+    font-size: clamp(1.6rem, 7vmin, 2rem);
+  }
+  .wc-phone-score-vs {
+    height: 1.5rem;
+    width: 1.5rem;
+  }
+  .wc-phone-rival-value {
+    font-size: 1.1rem;
+  }
+  .wc-phone-prompt {
+    padding: 0.4rem 0.75rem 0.45rem;
+    border-radius: 16px;
+  }
+  .wc-phone-meaning {
+    font-size: clamp(1rem, 4.6vmin, 1.5rem);
+  }
+  .wc-phone-prompt-note {
+    display: none;
+  }
+  .wc-phone-idle-icon {
+    height: 2.2rem;
+    width: 2.2rem;
+  }
+  .wc-phone-idle-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+  .wc-phone-idle-text {
+    font-size: 0.72rem;
+  }
+  .wc-phone-idle-sub {
+    display: none;
+  }
+  .wc-phone-hint {
+    display: none;
+  }
+  .wc-phone-controls {
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.2rem);
+  }
+  .wc-phone-grab-label {
+    font-size: 0.72rem;
+  }
 }
 
 /* One small live indicator — the only looping motion in the portal. */

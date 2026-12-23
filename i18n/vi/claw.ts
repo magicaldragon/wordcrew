@@ -112,6 +112,9 @@ export const claw = {
     firebaseMissing: 'Trang này không kết nối được phòng. Kiểm tra mạng.',
     winner: (player: string) => `${player} thắng`,
     tie: 'Hai người hoà nhau',
+    live: 'Đang chơi',
+    standby: 'Chờ host',
+    finished: 'Kết thúc',
   },
 
   settings: {

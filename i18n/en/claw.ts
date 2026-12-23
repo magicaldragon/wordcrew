@@ -112,6 +112,9 @@ export const claw = {
     firebaseMissing: 'This page cannot reach the live room. Check the connection.',
     winner: (player: string) => `${player} wins`,
     tie: 'It’s a tie',
+    live: 'Live',
+    standby: 'Standby',
+    finished: 'Ended',
   },
 
   settings: {
