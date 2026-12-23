@@ -12,6 +12,11 @@ export const CLAW_ROUND_SECONDS = [10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60] a
 export const CLAW_TOTAL_MINUTES_MIN = 2;
 export const CLAW_TOTAL_MINUTES_MAX = 15;
 
+/** Độ nhạy của hai cần gắp, tính theo %: 50 là chậm/rít, 200 là nhanh/lướt. */
+export const CLAW_SENSITIVITY_MIN = 50;
+export const CLAW_SENSITIVITY_MAX = 200;
+export const CLAW_SENSITIVITY_STEP = 10;
+
 /** Bảng màu cho hai cần gắp — đủ tương phản trên nền sáng của máy chiếu. */
 export const CLAW_COLORS = [
   '#2563eb',
@@ -33,6 +38,8 @@ export interface ClawSettings {
   musicVolume: number;
   /** Âm lượng hiệu ứng (gắp đúng, gắp sai, hết giờ), 0…100. */
   sfxVolume: number;
+  /** Độ nhạy cần gắp, 50…200 (%). */
+  sensitivity: number;
   p1Color: string;
   p2Color: string;
 }
@@ -42,6 +49,7 @@ export const DEFAULT_CLAW_SETTINGS: ClawSettings = {
   totalSeconds: 300,
   musicVolume: 30,
   sfxVolume: 70,
+  sensitivity: 100,
   p1Color: CLAW_COLORS[0],
   p2Color: CLAW_COLORS[1],
 };
@@ -69,6 +77,12 @@ export const loadClawSettings = (): ClawSettings => {
         clampInt(parsed.totalSeconds, CLAW_TOTAL_MINUTES_MIN * 60, CLAW_TOTAL_MINUTES_MAX * 60, DEFAULT_CLAW_SETTINGS.totalSeconds),
       musicVolume: clampInt(parsed.musicVolume, 0, 100, DEFAULT_CLAW_SETTINGS.musicVolume),
       sfxVolume: clampInt(parsed.sfxVolume, 0, 100, DEFAULT_CLAW_SETTINGS.sfxVolume),
+      sensitivity: clampInt(
+        parsed.sensitivity,
+        CLAW_SENSITIVITY_MIN,
+        CLAW_SENSITIVITY_MAX,
+        DEFAULT_CLAW_SETTINGS.sensitivity,
+      ),
       p1Color: pickColor(parsed.p1Color, DEFAULT_CLAW_SETTINGS.p1Color),
       p2Color: pickColor(parsed.p2Color, DEFAULT_CLAW_SETTINGS.p2Color),
     };

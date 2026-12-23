@@ -22,7 +22,7 @@ export interface ClawPreparedRound {
   answer: string;
 }
 
-const MAX_OPTION_LENGTH = 18;
+const MAX_OPTION_LENGTH = 16;
 
 const buildBank = (): ClawWordEntry[] => {
   const seenWords = new Set<string>();

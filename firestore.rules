@@ -555,14 +555,17 @@ service cloud.firestore {
     // dữ liệu + trần kích thước, để một client lỗi không đẩy document phình to.
     function isValidClawRound(r) {
       return r == null || (r is map
-        && r.keys().hasOnly(['index', 'meaning', 'options', 'startedAt', 'deadline', 'result', 'answer'])
+        && r.keys().hasOnly(['index', 'meaning', 'options', 'startedAt', 'deadline', 'result', 'answer', 'mode', 'bossHp', 'bossMaxHp'])
         && r.index is number && r.index >= 1 && r.index <= 200
         && r.meaning is string && r.meaning.size() <= 80
         && r.options is list && r.options.size() <= 4
         && r.startedAt is number
         && r.deadline is number
         && r.result in ['none', 'p1', 'p2', 'timeout']
-        && r.answer is string && r.answer.size() <= 60);
+        && r.answer is string && r.answer.size() <= 60
+        && (!r.keys().hasAny(['mode']) || r.mode in ['normal', 'boss'])
+        && (!r.keys().hasAny(['bossHp']) || (r.bossHp is number && r.bossHp >= 0 && r.bossHp <= 100))
+        && (!r.keys().hasAny(['bossMaxHp']) || (r.bossMaxHp is number && r.bossMaxHp >= 1 && r.bossMaxHp <= 100)));
     }
 
     function isValidClawScores(s) {

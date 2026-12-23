@@ -10,6 +10,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useT } from '../../i18n/useT';
 import { Icon } from '../Icon';
+import { ClawGrabIcon } from './ClawIcons';
 import {
   clawAvailable,
   joinClawRoom,
@@ -135,6 +136,7 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
     if (!room) return t.controller.connecting;
     if (room.status === 'lobby') return t.controller.lobby;
     if (room.status === 'ended') return t.controller.ended;
+    if (room.round?.mode === 'boss') return t.controller.bossPlaying;
     return t.controller.playing;
   })();
 
@@ -150,7 +152,7 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
   });
 
   return (
-    <div className="wc-theme wc-viewport flex w-full select-none flex-col overflow-hidden bg-[var(--page-bg)] text-[var(--wn-12)]">
+    <div className="wc-theme wc-arena wc-viewport flex w-full select-none flex-col overflow-hidden text-[var(--wn-12)]">
       <header className="flex items-center justify-between gap-2 px-4 pt-4">
         <span
           className="inline-flex items-center gap-2 rounded-full border-2 px-3 py-1 text-sm font-extrabold"
@@ -192,11 +194,18 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
         {playing && room?.round && (
           <div className="w-full max-w-sm">
             <p className="text-[0.62rem] font-bold uppercase tracking-[0.16em] text-[var(--wn-9)]">
-              {t.host.roundOnly(room.round.index)}
+              {room.round.mode === 'boss'
+                ? t.host.bossRound(room.round.index)
+                : t.host.roundOnly(room.round.index)}
             </p>
             <p className="wc-claw-controller-meaning mt-1 text-2xl font-extrabold leading-tight">
               {room.round.meaning}
             </p>
+            {room.round.mode === 'boss' && (
+              <p className="mt-1 text-xs font-extrabold uppercase tracking-[0.12em] text-[#fda4af]">
+                {t.host.bossHp(room.round.bossHp ?? 0, room.round.bossMaxHp ?? 10)}
+              </p>
+            )}
           </div>
         )}
 
@@ -219,10 +228,10 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
           <button
             type="button"
             {...holdProps(-1)}
-            className={`wc-claw-controller-pad flex min-h-[128px] touch-none items-center justify-center rounded-[var(--r-lg)] border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] transition active:scale-95 active:bg-[var(--wn-3)] ${
+            className={`wc-claw-controller-pad flex min-h-[128px] touch-none items-center justify-center border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] ${
               playing ? '' : 'opacity-40'
             }`}
-            style={dir === -1 && playing ? { borderColor: color, color, background: `${color}18` } : undefined}
+            style={dir === -1 && playing ? { borderColor: color, color, background: `${color}22` } : undefined}
             aria-label={t.controller.moveLeft}
           >
             <Icon name="arrowLeft" size={44} />
@@ -234,22 +243,24 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
               if (playing) grab();
             }}
             onContextMenu={(event) => event.preventDefault()}
-            className={`wc-claw-controller-pad flex min-h-[128px] touch-none flex-col items-center justify-center gap-1 rounded-[var(--r-lg)] text-base font-extrabold uppercase tracking-[0.14em] text-white shadow-[var(--elev-2)] transition active:scale-95 ${
+            className={`wc-claw-controller-grab flex min-h-[128px] touch-none flex-col items-center justify-center gap-1 text-base font-extrabold uppercase tracking-[0.14em] text-white ${
               playing ? '' : 'opacity-40'
             }`}
-            style={{ background: color }}
+            style={{
+              background: `linear-gradient(180deg, ${color} 0%, ${color}cc 52%, ${color}99 100%)`,
+            }}
             aria-label={t.controller.grab}
           >
-            <span aria-hidden="true" className="text-2xl">🕹️</span>
+            <ClawGrabIcon size={46} className="wc-claw-controller-grab-icon" />
             {t.controller.grab}
           </button>
           <button
             type="button"
             {...holdProps(1)}
-            className={`wc-claw-controller-pad flex min-h-[128px] touch-none items-center justify-center rounded-[var(--r-lg)] border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] transition active:scale-95 active:bg-[var(--wn-3)] ${
+            className={`wc-claw-controller-pad flex min-h-[128px] touch-none items-center justify-center border-2 border-[var(--wn-4)] bg-[var(--wn-2)] text-[var(--wn-11)] ${
               playing ? '' : 'opacity-40'
             }`}
-            style={dir === 1 && playing ? { borderColor: color, color, background: `${color}18` } : undefined}
+            style={dir === 1 && playing ? { borderColor: color, color, background: `${color}22` } : undefined}
             aria-label={t.controller.moveRight}
           >
             <Icon name="arrowRight" size={44} />

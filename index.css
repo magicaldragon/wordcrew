@@ -658,14 +658,77 @@
   font-weight: 600;
 }
 .wc-btn-claw {
-  background: linear-gradient(180deg, #7df3dd, #35c9ae);
+  background: linear-gradient(180deg, #9dfbea 0%, #4fdcc0 48%, #23b79d 100%);
   color: #04231f;
-  border-color: rgba(255, 255, 255, 0.35);
-  box-shadow: 0 10px 24px rgba(53, 201, 174, 0.28), var(--elev-1);
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow:
+    0 6px 0 #0f7d6a,
+    0 14px 28px rgba(53, 201, 174, 0.32),
+    inset 0 2px 0 rgba(255, 255, 255, 0.65),
+    inset 0 -3px 6px rgba(6, 78, 66, 0.35);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 .wc-btn-claw:hover:not(:disabled) {
-  background: linear-gradient(180deg, #8ff7e4, #3ed6ba);
-  box-shadow: 0 14px 30px rgba(53, 201, 174, 0.4);
+  background: linear-gradient(180deg, #b7fdf1 0%, #63e6cc 48%, #2cc4a9 100%);
+  box-shadow:
+    0 6px 0 #0f7d6a,
+    0 18px 34px rgba(53, 201, 174, 0.42),
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -3px 6px rgba(6, 78, 66, 0.35);
+  transform: translateY(-2px);
+}
+.wc-btn-claw:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 2px 0 #0f7d6a,
+    0 6px 14px rgba(53, 201, 174, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* Claw controller — chunky arcade pads that respond under the thumb. */
+.wc-claw-controller-pad,
+.wc-claw-controller-grab {
+  border-radius: 22px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  touch-action: none;
+  transition:
+    transform 90ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+.wc-claw-controller-pad {
+  box-shadow:
+    0 6px 0 rgba(2, 12, 18, 0.85),
+    0 12px 24px rgba(0, 0, 0, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.14);
+}
+.wc-claw-controller-pad:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 2px 0 rgba(2, 12, 18, 0.85),
+    0 6px 12px rgba(0, 0, 0, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.1);
+}
+.wc-claw-controller-grab {
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 8px 0 rgba(0, 0, 0, 0.35),
+    0 16px 30px rgba(0, 0, 0, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -8px 16px rgba(0, 0, 0, 0.25);
+}
+.wc-claw-controller-grab:active {
+  transform: translateY(5px) scale(0.98);
+  box-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.35),
+    0 8px 16px rgba(0, 0, 0, 0.35),
+    inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+.wc-claw-controller-grab-icon {
+  filter: drop-shadow(0 3px 2px rgba(0, 0, 0, 0.35));
 }
 
 /* One small live indicator — the only looping motion in the portal. */
@@ -1373,6 +1436,1205 @@
   }
   .wc-art-card-mid {
     transform: translate(-50%, -50%) rotate(1.5deg) translate(5px, -3px);
+  }
+}
+
+/* ══ Claw Words arena — projector stage ═══════════════════════════════════════
+   The whole game screen owns a fixed dark arcade theme, independent of the
+   portal's light/dark setting: the tokens are re-pointed here so every
+   `--wn-*` / `--card-bg` consumer (lobby cards, settings panel, buttons) lands
+   on glassy navy instead of the portal palette. Two classes so it also beats
+   `.dark .wc-theme` when the portal is in dark mode. */
+.wc-theme.wc-arena {
+  --claw-accent: #5eead4;
+  --wn-1: #050c11;
+  --wn-2: #0a1720;
+  --wn-3: #10222c;
+  --wn-4: #1a333f;
+  --wn-5: #264553;
+  --wn-6: #32596b;
+  --wn-7: #487385;
+  --wn-8: #6f97a8;
+  --wn-9: #9dbec9;
+  --wn-10: #bad7e0;
+  --wn-11: #d7ecf2;
+  --wn-12: #f0fdff;
+  --card-bg: rgba(9, 22, 30, 0.82);
+  --field-bg: #06131a;
+  --page-bg: #050c11;
+  --wa-2: #0c2a24;
+  --wa-4: #14594a;
+  --wa-6: #2aa893;
+  --wa-9: #5eead4;
+  --wa-11: #8ff7e4;
+  color: var(--wn-12);
+  background:
+    radial-gradient(110% 75% at 50% -12%, rgba(56, 189, 248, 0.18) 0%, transparent 62%),
+    radial-gradient(90% 70% at 102% 112%, rgba(94, 234, 212, 0.14) 0%, transparent 60%),
+    radial-gradient(80% 60% at -5% 105%, rgba(246, 197, 107, 0.09) 0%, transparent 60%),
+    linear-gradient(180deg, #04121a 0%, #040e14 52%, #020a0e 100%);
+}
+.wc-arena .wc-card {
+  background: linear-gradient(180deg, rgba(14, 34, 44, 0.9), rgba(7, 20, 27, 0.92));
+  border-color: rgba(94, 234, 212, 0.16);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(10px);
+}
+.wc-arena-title {
+  font-size: clamp(1.9rem, 3.4vw, 6.5rem);
+  font-weight: 900;
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+  background: linear-gradient(180deg, #ffffff 0%, #b8f1ff 55%, #5eead4 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 6px 24px rgba(94, 234, 212, 0.22));
+}
+.wc-arena-roomcode {
+  padding: 0.6rem 1.1rem;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(94, 234, 212, 0.14), rgba(9, 26, 34, 0.7));
+  box-shadow: 0 0 34px rgba(94, 234, 212, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-align: center;
+}
+.wc-arena-trophy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(4rem, 10vw, 7.5rem);
+  line-height: 1;
+  filter: drop-shadow(0 0 36px rgba(246, 197, 107, 0.55));
+  animation: wc-arena-trophy-float 2.8s ease-in-out infinite;
+}
+@keyframes wc-arena-trophy-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(2deg);
+  }
+}
+
+/* ── Playing HUD: meaning dominates, scores glow in the corners ─────────── */
+.wc-arena-hud {
+  display: grid;
+  grid-template-columns: minmax(78px, 1fr) minmax(0, 4.4fr) minmax(78px, 1fr) auto;
+  align-items: center;
+  gap: clamp(0.5rem, 1.4vw, 1.25rem);
+  padding: clamp(0.55rem, 1.4vh, 1rem) clamp(0.7rem, 2vw, 1.6rem) clamp(0.35rem, 0.8vh, 0.6rem);
+}
+.wc-arena-meaning {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.1rem, 0.4vh, 0.3rem);
+  text-align: center;
+}
+.wc-arena-meaning-label {
+  font-size: clamp(0.6rem, 0.9vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7fe6d6;
+  text-shadow: 0 0 14px rgba(94, 234, 212, 0.55);
+}
+.wc-arena-meaning-text {
+  margin: 0;
+  font-size: clamp(1.5rem, min(4.2vw, 6.6vh), 10rem);
+  font-weight: 800;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 26px rgba(56, 189, 248, 0.3), 0 0 2px rgba(255, 255, 255, 0.5);
+  overflow-wrap: break-word;
+  text-wrap: balance;
+  animation: wc-arena-meaning-in 320ms var(--ease-out) both;
+}
+@keyframes wc-arena-meaning-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.wc-arena-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  justify-self: center;
+  width: 100%;
+  max-width: clamp(150px, 10vw, 300px);
+  padding: clamp(0.3rem, 0.8vw, 1.2rem) clamp(0.4rem, 1vw, 1.8rem);
+  border: 2px solid;
+  border-radius: clamp(12px, 1.2vw, 32px);
+}
+.wc-arena-score-label {
+  font-size: clamp(0.58rem, 0.85vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.wc-arena-score-value {
+  font-size: clamp(1.5rem, 3vw, 5.5rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.wc-arena-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: clamp(38px, 3vw, 46px);
+  height: clamp(38px, 3vw, 46px);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #c9e6ee;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    border-color 150ms ease,
+    transform 120ms var(--ease-out);
+}
+.wc-arena-close:hover {
+  background: rgba(248, 113, 113, 0.18);
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+.wc-arena-close:active {
+  transform: scale(0.94);
+}
+
+/* ── Round + clock strip ─────────────────────────────────────────────────── */
+.wc-arena-status {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.5rem, 1.1vw, 1rem);
+  padding: 0 clamp(0.9rem, 2vw, 1.75rem) clamp(0.35rem, 0.9vh, 0.6rem);
+}
+.wc-arena-round {
+  flex: none;
+  padding: 0.22rem 0.7rem;
+  border: 1px solid rgba(94, 234, 212, 0.3);
+  border-radius: 999px;
+  background: rgba(94, 234, 212, 0.08);
+  color: #aef7e8;
+  font-size: clamp(0.62rem, 0.85vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.wc-arena-timer {
+  position: relative;
+  flex: 1;
+  height: clamp(8px, 1.1vh, 13px);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+.wc-arena-timer-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #5eead4, #7dd3fc);
+  box-shadow: 0 0 16px rgba(94, 234, 212, 0.55);
+  transition:
+    background 200ms ease,
+    box-shadow 200ms ease;
+}
+.wc-arena-seconds {
+  flex: none;
+  min-width: 3.6ch;
+  text-align: right;
+  color: #eafcff;
+  font-size: clamp(1rem, 1.7vw, 3.2rem);
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.wc-arena-total {
+  flex: none;
+  color: var(--wn-9);
+  font-size: clamp(0.65rem, 0.95vw, 1.6rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── The glass tank ──────────────────────────────────────────────────────── */
+.wc-arena-tank {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 clamp(0.6rem, 1.6vw, 1.5rem);
+  border: 1px solid rgba(94, 234, 212, 0.22);
+  border-radius: clamp(14px, 1.6vw, 44px);
+  background: linear-gradient(180deg, rgba(10, 30, 40, 0.85), rgba(3, 12, 18, 0.92));
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    0 0 60px rgba(56, 189, 248, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 60px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+.wc-arena-rail {
+  position: relative;
+  flex: none;
+  z-index: 15;
+  height: clamp(6px, 0.9vh, 11px);
+}
+/* Player 2's rail carries stripes so the two sides stay distinct without colour. */
+.wc-arena-rail-p2::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(4, 16, 23, 0.55) 0 10px,
+    transparent 10px 20px
+  );
+  pointer-events: none;
+}
+.wc-arena-field {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  contain: layout paint;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 60% at 50% 0%, rgba(94, 234, 212, 0.08) 0%, transparent 65%),
+    radial-gradient(60% 70% at 50% 100%, rgba(56, 189, 248, 0.1) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(6, 22, 30, 0.55), rgba(3, 13, 19, 0.75));
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.5);
+}
+.wc-arena-field::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: clamp(36px, 4.5vw, 72px) clamp(36px, 4.5vw, 72px);
+  -webkit-mask-image: radial-gradient(80% 80% at 50% 50%, #000 20%, transparent 100%);
+  mask-image: radial-gradient(80% 80% at 50% 50%, #000 20%, transparent 100%);
+}
+
+/* Glossy word capsules — one line, dark ink on a bright bubble for TV contrast. */
+.wc-arena-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 2px solid rgba(191, 245, 255, 0.9);
+  background: radial-gradient(
+    120% 140% at 30% 0%,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(214, 246, 255, 0.92) 45%,
+    rgba(150, 224, 250, 0.84) 100%
+  );
+  box-shadow:
+    0 0 22px rgba(125, 211, 252, 0.4),
+    0 10px 24px rgba(0, 0, 0, 0.35),
+    inset 0 -6px 14px rgba(56, 140, 190, 0.28),
+    inset 0 4px 8px rgba(255, 255, 255, 0.9);
+  overflow: hidden;
+  will-change: transform;
+  pointer-events: none;
+}
+.wc-arena-bubble::after {
+  content: '';
+  position: absolute;
+  left: 14%;
+  right: 14%;
+  top: 10%;
+  height: 26%;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.wc-arena-bubble-text {
+  position: relative;
+  z-index: 1;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #06293a;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+/* ── Claws: rail rig, telescoping arm, two-prong SVG head ────────────────── */
+.wc-arena-claw {
+  --claw-color: #5eead4;
+  will-change: transform;
+}
+.wc-arena-claw-rig {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateX(-50%);
+}
+/* Player 2 hangs from the bottom rail: stack mirrored and pinned above the root. */
+.wc-arena-claw-p2 .wc-arena-claw-rig {
+  flex-direction: column-reverse;
+  transform: translate(-50%, -100%);
+}
+.wc-arena-claw-tag {
+  flex: none;
+  padding: 0.08rem 0.42rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-style: solid;
+  border-radius: 999px;
+  background: rgba(4, 16, 23, 0.88);
+  color: var(--claw-color);
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  line-height: 1.25;
+  box-shadow: 0 0 14px rgba(0, 0, 0, 0.4);
+  white-space: nowrap;
+}
+.wc-arena-claw-arm {
+  display: block;
+  flex: none;
+  width: 7px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--claw-color), #ffffff 50%, var(--claw-color));
+  box-shadow: 0 0 14px var(--claw-color), 0 0 4px rgba(255, 255, 255, 0.8);
+}
+.wc-arena-claw-head {
+  display: block;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+  filter: drop-shadow(0 0 10px var(--claw-color));
+}
+.wc-arena-claw-p2 .wc-arena-claw-head {
+  transform: rotate(180deg);
+}
+/* Dashed tag matches the striped rail: P2 is identifiable without colour. */
+.wc-arena-claw-p2 .wc-arena-claw-tag {
+  border-style: dashed;
+}
+.wc-arena-claw-joint {
+  fill: var(--claw-color);
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+.wc-arena-claw-prong {
+  fill: none;
+  stroke: var(--claw-color);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transform-box: view-box;
+  transform-origin: 24px 8px;
+}
+.wc-arena-claw-prong-l {
+  transform: rotate(calc(-1 * var(--claw-open, 8deg)));
+}
+.wc-arena-claw-prong-r {
+  transform: rotate(var(--claw-open, 8deg));
+}
+
+/* ── 2.5D claw presence: idle sway, grab flashes, buff & debuff states ───── */
+.wc-arena-claw-head {
+  transform-origin: 50% 50%;
+  transition: filter 180ms ease;
+  animation: wc-arena-claw-sway-p1 2.8s ease-in-out infinite;
+}
+.wc-arena-claw-p2 .wc-arena-claw-head {
+  animation: wc-arena-claw-sway-p2 2.8s ease-in-out infinite;
+}
+@keyframes wc-arena-claw-sway-p1 {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes wc-arena-claw-sway-p2 {
+  0%,
+  100% {
+    transform: rotate(177deg);
+  }
+  50% {
+    transform: rotate(183deg);
+  }
+}
+.wc-arena-claw-joint {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.wc-arena-claw[data-flash="hit"] .wc-arena-claw-head {
+  filter: drop-shadow(0 0 12px #86efac) drop-shadow(0 0 24px var(--claw-color));
+  animation: none;
+  transform: scale(1.12);
+}
+.wc-arena-claw-p2[data-flash="hit"] .wc-arena-claw-head {
+  transform: rotate(180deg) scale(1.12);
+}
+.wc-arena-claw[data-flash="wrong"] .wc-arena-claw-head,
+.wc-arena-claw[data-flash="miss"] .wc-arena-claw-head {
+  filter: drop-shadow(0 0 12px #fb7185) drop-shadow(0 0 22px rgba(251, 113, 133, 0.7));
+  animation: none;
+  transform: rotate(-8deg);
+}
+.wc-arena-claw-p2[data-flash="wrong"] .wc-arena-claw-head,
+.wc-arena-claw-p2[data-flash="miss"] .wc-arena-claw-head {
+  transform: rotate(188deg);
+}
+.wc-arena-claw[data-flash="bomb"] .wc-arena-claw-head {
+  filter: drop-shadow(0 0 18px #fb923c) drop-shadow(0 0 34px rgba(248, 113, 113, 0.8));
+  animation: wc-arena-claw-bomb 520ms ease-out;
+}
+.wc-arena-claw[data-flash="blocked"] .wc-arena-claw-head {
+  filter: drop-shadow(0 0 14px #7dd3fc) drop-shadow(0 0 28px #bae6fd);
+  animation: none;
+  transform: scale(1.06);
+}
+.wc-arena-claw-p2[data-flash="blocked"] .wc-arena-claw-head {
+  transform: rotate(180deg) scale(1.06);
+}
+@keyframes wc-arena-claw-bomb {
+  0% {
+    transform: rotate(0deg) scale(1.2);
+  }
+  25% {
+    transform: rotate(-14deg) scale(1.05);
+  }
+  50% {
+    transform: rotate(12deg) scale(1.14);
+  }
+  75% {
+    transform: rotate(-8deg) scale(1);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+  }
+}
+.wc-arena-claw[data-debuff="stun"] .wc-arena-claw-head {
+  filter: grayscale(0.45) drop-shadow(0 0 10px #fb7185);
+  animation: wc-arena-claw-stun 0.32s linear infinite;
+}
+.wc-arena-claw-p2[data-debuff="stun"] .wc-arena-claw-head {
+  animation-name: wc-arena-claw-stun-p2;
+}
+@keyframes wc-arena-claw-stun {
+  0%,
+  100% {
+    transform: translateX(-2px) rotate(-4deg);
+  }
+  50% {
+    transform: translateX(2px) rotate(4deg);
+  }
+}
+@keyframes wc-arena-claw-stun-p2 {
+  0%,
+  100% {
+    transform: translateX(-2px) rotate(176deg);
+  }
+  50% {
+    transform: translateX(2px) rotate(184deg);
+  }
+}
+.wc-arena-claw[data-debuff="reverse"] .wc-arena-claw-head {
+  filter: drop-shadow(0 0 12px #a78bfa) drop-shadow(0 0 22px rgba(167, 139, 250, 0.75));
+  animation: wc-arena-claw-reverse 0.9s ease-in-out infinite;
+}
+.wc-arena-claw-p2[data-debuff="reverse"] .wc-arena-claw-head {
+  animation-name: wc-arena-claw-reverse-p2;
+}
+@keyframes wc-arena-claw-reverse {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(8deg);
+  }
+}
+@keyframes wc-arena-claw-reverse-p2 {
+  0%,
+  100% {
+    transform: rotate(188deg);
+  }
+  50% {
+    transform: rotate(172deg);
+  }
+}
+.wc-arena-claw[data-debuff="stun"] .wc-arena-claw-tag {
+  background: #3b1420;
+  border-color: #fb7185;
+  color: #fecdd3;
+  box-shadow: 0 0 16px rgba(251, 113, 133, 0.6);
+}
+.wc-arena-claw[data-debuff="reverse"] .wc-arena-claw-tag {
+  background: #241545;
+  border-color: #a78bfa;
+  color: #ddd6fe;
+  box-shadow: 0 0 16px rgba(167, 139, 250, 0.55);
+}
+.wc-arena-claw[data-double="1"] .wc-arena-claw-tag {
+  border-color: #fcd34d;
+  color: #fde68a;
+  box-shadow: 0 0 16px rgba(252, 211, 77, 0.6);
+}
+.wc-arena-claw[data-shield="1"] .wc-arena-claw-head {
+  filter: drop-shadow(0 0 10px #7dd3fc) drop-shadow(0 0 22px rgba(125, 211, 252, 0.7));
+  outline: 2px dashed rgba(125, 211, 252, 0.85);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+
+/* ── Special item bubbles ────────────────────────────────────────────────── */
+.wc-arena-bubble.wc-arena-bubble-item {
+  border-radius: 50%;
+  border-color: rgba(255, 255, 255, 0.45);
+  background: radial-gradient(
+    120% 140% at 32% 0%,
+    rgba(255, 255, 255, 0.46) 0%,
+    rgba(148, 190, 214, 0.2) 42%,
+    rgba(6, 20, 32, 0.86) 100%
+  );
+  box-shadow:
+    0 0 26px rgba(125, 211, 252, 0.35),
+    0 12px 26px rgba(0, 0, 0, 0.45),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.35),
+    inset 0 4px 10px rgba(255, 255, 255, 0.35);
+}
+.wc-arena-bubble.wc-arena-bubble-item::after {
+  left: 20%;
+  right: 20%;
+  top: 8%;
+  height: 18%;
+  opacity: 0.65;
+}
+.wc-arena-bubble-diamond {
+  border-color: rgba(165, 243, 252, 0.95) !important;
+  box-shadow:
+    0 0 42px rgba(34, 211, 238, 0.75),
+    0 0 18px rgba(255, 255, 255, 0.55),
+    0 12px 26px rgba(0, 0, 0, 0.45),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.35),
+    inset 0 4px 10px rgba(255, 255, 255, 0.45) !important;
+  animation: wc-arena-diamond-glow 1.1s ease-in-out infinite;
+}
+.wc-arena-bubble-shield {
+  border-color: rgba(125, 211, 252, 0.9) !important;
+  box-shadow:
+    0 0 30px rgba(125, 211, 252, 0.6),
+    0 12px 26px rgba(0, 0, 0, 0.45),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.4),
+    inset 0 4px 10px rgba(255, 255, 255, 0.3) !important;
+}
+.wc-arena-bubble-freeze {
+  border-color: rgba(186, 230, 253, 0.95) !important;
+  box-shadow:
+    0 0 30px rgba(186, 230, 253, 0.65),
+    0 12px 26px rgba(0, 0, 0, 0.45),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.4),
+    inset 0 4px 10px rgba(255, 255, 255, 0.3) !important;
+}
+.wc-arena-bubble-double {
+  border-color: rgba(252, 211, 77, 0.9) !important;
+  box-shadow:
+    0 0 30px rgba(252, 211, 77, 0.6),
+    0 12px 26px rgba(0, 0, 0, 0.45),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.4),
+    inset 0 4px 10px rgba(255, 255, 255, 0.3) !important;
+}
+.wc-arena-bubble-stun {
+  border-color: rgba(251, 191, 36, 0.9) !important;
+  box-shadow:
+    0 0 30px rgba(251, 191, 36, 0.55),
+    0 12px 26px rgba(0, 0, 0, 0.45),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.4),
+    inset 0 4px 10px rgba(255, 255, 255, 0.3) !important;
+}
+.wc-arena-bubble-reverse {
+  border-color: rgba(167, 139, 250, 0.9) !important;
+  box-shadow:
+    0 0 30px rgba(167, 139, 250, 0.6),
+    0 12px 26px rgba(0, 0, 0, 0.45),
+    inset 0 -8px 18px rgba(0, 0, 0, 0.4),
+    inset 0 4px 10px rgba(255, 255, 255, 0.3) !important;
+}
+.wc-arena-item-icon {
+  position: relative;
+  z-index: 1;
+  width: 78%;
+  height: 78%;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+
+/* ── Burst FX: number pop + shockwave ring ───────────────────────────────── */
+.wc-arena-burst {
+  position: absolute;
+  z-index: 28;
+  pointer-events: none;
+  translate: -50% -50%;
+  font-size: clamp(1.25rem, 2.6vw, 3.6rem);
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  color: #ffffff;
+  text-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.45),
+    0 0 18px currentColor;
+  animation: wc-arena-burst-float 900ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+.wc-arena-burst-hit {
+  color: #86efac;
+}
+.wc-arena-burst-wrong {
+  color: #fda4af;
+}
+.wc-arena-burst-blocked {
+  color: #7dd3fc;
+}
+.wc-arena-burst-item {
+  color: #fde68a;
+  font-size: clamp(1rem, 2vw, 2.6rem);
+}
+.wc-arena-burst-diamond {
+  color: #a5f3fc;
+  font-size: clamp(1.5rem, 3.1vw, 4.2rem);
+  text-shadow:
+    0 3px 0 rgba(0, 0, 0, 0.45),
+    0 0 24px rgba(34, 211, 238, 0.95),
+    0 0 44px rgba(125, 211, 252, 0.65);
+}
+.wc-arena-burst-hit::before,
+.wc-arena-burst-item::before,
+.wc-arena-burst-diamond::before,
+.wc-arena-burst-blocked::before {
+  content: '';
+  position: absolute;
+  inset: -26px;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  opacity: 0.6;
+  animation: wc-arena-burst-ring 900ms ease-out forwards;
+}
+@keyframes wc-arena-burst-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.7);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.12);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-18px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-42px) scale(0.92);
+  }
+}
+@keyframes wc-arena-burst-ring {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.35);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+/* ── Buff / debuff badges on the score cards ─────────────────────────────── */
+.wc-arena-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.22rem;
+  margin-top: 0.18rem;
+}
+.wc-arena-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  padding: 0.08em 0.42em;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(5, 18, 26, 0.82);
+  font-size: clamp(0.5rem, 0.72vw, 1.15rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.25;
+  white-space: nowrap;
+  animation: wc-arena-badge-in 220ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.wc-arena-badge svg {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+.wc-arena-badge-combo {
+  border-color: #fcd34d;
+  color: #fde68a;
+  box-shadow: 0 0 12px rgba(252, 211, 77, 0.4);
+}
+.wc-arena-badge-double {
+  border-color: #fcd34d;
+  color: #fde68a;
+}
+.wc-arena-badge-shield {
+  border-color: #7dd3fc;
+  color: #bae6fd;
+}
+.wc-arena-badge-stun {
+  border-color: #fb7185;
+  color: #fecdd3;
+}
+.wc-arena-badge-reverse {
+  border-color: #a78bfa;
+  color: #ddd6fe;
+}
+@keyframes wc-arena-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* ── Freeze overlay over the field ───────────────────────────────────────── */
+.wc-arena-frozen {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  color: #dff6ff;
+  font-size: clamp(0.8rem, 1.6vw, 2rem);
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-shadow: 0 0 18px rgba(125, 211, 252, 0.85);
+  background:
+    radial-gradient(60% 60% at 50% 50%, rgba(125, 211, 252, 0.08), rgba(10, 40, 60, 0.26) 100%),
+    repeating-linear-gradient(
+      120deg,
+      rgba(191, 245, 255, 0.045) 0 18px,
+      transparent 18px 36px
+    );
+  box-shadow: inset 0 0 70px rgba(125, 211, 252, 0.35);
+  animation: wc-arena-frozen-in 260ms var(--ease-out) both;
+}
+.wc-arena-frozen svg {
+  animation: wc-arena-frozen-spin 3.6s linear infinite;
+}
+@keyframes wc-arena-frozen-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes wc-arena-frozen-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Lobby legend: the special items explained before the first round ────── */
+.wc-arena-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wc-arena-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: var(--r-md);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--wn-11);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.wc-arena-legend-item svg {
+  flex: none;
+}
+
+/* Banner detail line (combo / speed / ×2 breakdown). */
+.wc-arena-banner-detail {
+  margin: clamp(0.15rem, 0.4vw, 0.35rem) 0 0;
+  font-size: clamp(0.8rem, 1.5vw, 2.3rem);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #fde68a;
+  text-shadow: 0 0 16px rgba(253, 230, 138, 0.45);
+}
+
+/* ── Result banner + round-over tag ──────────────────────────────────────── */
+.wc-arena-banner-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  pointer-events: none;
+}
+.wc-arena-banner {
+  min-width: min(70%, 30rem);
+  max-width: 92%;
+  padding: clamp(0.7rem, 1.6vw, 1.15rem) clamp(1.1rem, 3vw, 2.2rem);
+  border: 2px solid;
+  border-radius: clamp(14px, 1.5vw, 22px);
+  background: rgba(5, 18, 26, 0.92);
+  text-align: center;
+  animation: wc-arena-banner-in 260ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.wc-arena-banner p:first-child {
+  margin: 0;
+  font-size: clamp(1.1rem, 2.6vw, 4.6rem);
+  font-weight: 900;
+  line-height: 1.12;
+}
+.wc-arena-banner-answer {
+  margin-top: clamp(0.2rem, 0.5vw, 0.4rem);
+  font-size: clamp(0.85rem, 1.7vw, 2.8rem);
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 0.92;
+}
+.wc-arena-banner-answer strong {
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+}
+.wc-arena-banner-good {
+  border-color: rgba(94, 234, 212, 0.75);
+  background: linear-gradient(180deg, rgba(16, 74, 60, 0.94), rgba(5, 28, 24, 0.96));
+  color: #d9fff6;
+  box-shadow: 0 0 60px rgba(94, 234, 212, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.wc-arena-banner-bad {
+  border-color: rgba(251, 113, 133, 0.75);
+  background: linear-gradient(180deg, rgba(92, 22, 32, 0.94), rgba(38, 8, 14, 0.96));
+  color: #ffe4e6;
+  box-shadow: 0 0 60px rgba(251, 113, 133, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.wc-arena-banner-neutral {
+  border-color: rgba(251, 191, 36, 0.75);
+  background: linear-gradient(180deg, rgba(74, 54, 12, 0.94), rgba(30, 22, 5, 0.96));
+  color: #fff7e0;
+  box-shadow: 0 0 60px rgba(251, 191, 36, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+@keyframes wc-arena-banner-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.wc-arena-roundover {
+  position: absolute;
+  top: clamp(0.5rem, 1.2vw, 1rem);
+  right: clamp(0.5rem, 1.2vw, 1rem);
+  z-index: 25;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(5, 18, 26, 0.82);
+  color: #d7ecf2;
+  font-size: clamp(0.6rem, 0.95vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+@keyframes wc-arena-diamond-glow {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.28);
+  }
+}
+
+/* ── Boss round: red alarm frame, hovering trio, word signs ──────────────── */
+.wc-arena-tank-boss {
+  border-color: rgba(248, 113, 113, 0.85);
+  animation: wc-arena-boss-frame 900ms ease-in-out infinite;
+}
+.wc-arena-tank-boss::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 3px rgba(248, 113, 113, 0.7),
+    inset 0 0 110px rgba(239, 68, 68, 0.45);
+  animation: wc-arena-boss-flash 900ms ease-in-out infinite;
+}
+@keyframes wc-arena-boss-frame {
+  0%,
+  100% {
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.55),
+      0 0 26px rgba(239, 68, 68, 0.5),
+      inset 0 0 0 2px rgba(248, 113, 113, 0.45);
+  }
+  50% {
+    box-shadow:
+      0 24px 70px rgba(0, 0, 0, 0.55),
+      0 0 76px rgba(239, 68, 68, 0.95),
+      inset 0 0 0 4px rgba(254, 202, 202, 0.9);
+  }
+}
+@keyframes wc-arena-boss-flash {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.wc-arena-boss-hud {
+  position: absolute;
+  top: clamp(0.4rem, 1vw, 0.9rem);
+  left: 50%;
+  z-index: 22;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.25em 0.8em;
+  border: 1px solid rgba(248, 113, 113, 0.85);
+  border-radius: 999px;
+  background: rgba(22, 4, 8, 0.9);
+  color: #ffe4e6;
+  font-size: clamp(0.6rem, 0.92vw, 1.45rem);
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  box-shadow: 0 0 26px rgba(239, 68, 68, 0.5);
+  pointer-events: none;
+  animation: wc-arena-boss-hud-pulse 900ms ease-in-out infinite;
+}
+.wc-arena-boss-tag {
+  color: #fca5a5;
+  letter-spacing: 0.16em;
+}
+.wc-arena-boss-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+.wc-arena-boss-pip {
+  width: clamp(8px, 0.9vw, 15px);
+  height: clamp(12px, 1.35vw, 22px);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  transition: background 160ms ease, box-shadow 160ms ease;
+}
+.wc-arena-boss-pip[data-on='1'] {
+  background: linear-gradient(180deg, #f87171, #b91c1c);
+  box-shadow:
+    0 0 10px rgba(248, 113, 113, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.wc-arena-boss-hp-text {
+  color: #fecaca;
+  font-variant-numeric: tabular-nums;
+}
+@keyframes wc-arena-boss-hud-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.4);
+  }
+  50% {
+    box-shadow: 0 0 36px rgba(239, 68, 68, 0.85);
+  }
+}
+.wc-arena-boss {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  transition: opacity 140ms linear, filter 140ms linear;
+}
+.wc-arena-boss[data-locked='1'] {
+  opacity: 0.36;
+  filter: saturate(0.45);
+  animation: wc-arena-boss-locked 380ms ease-in-out infinite;
+}
+@keyframes wc-arena-boss-locked {
+  0%,
+  100% {
+    opacity: 0.44;
+  }
+  50% {
+    opacity: 0.16;
+  }
+}
+.wc-arena-boss-copy {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  will-change: transform;
+}
+.wc-arena-boss-icon {
+  flex: none;
+  display: block;
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 0 18px rgba(248, 113, 113, 0.5));
+  animation: wc-arena-boss-bob 1.2s ease-in-out infinite;
+}
+@keyframes wc-arena-boss-bob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.04);
+  }
+}
+.wc-arena-boss-sign {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: -10px;
+  padding: 0 0.45em;
+  box-sizing: border-box;
+  border: 2px solid rgba(254, 202, 202, 0.9);
+  border-radius: clamp(8px, 0.9vw, 16px);
+  background: linear-gradient(180deg, rgba(127, 29, 29, 0.96), rgba(40, 9, 12, 0.97));
+  color: #fff1f2;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.5),
+    0 0 22px rgba(239, 68, 68, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+.wc-arena-boss-sign span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wc-arena-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(0.35rem, 0.8vh, 0.6rem) clamp(0.9rem, 2vw, 1.75rem) clamp(0.5rem, 1.1vh, 0.85rem);
+  color: rgba(186, 215, 224, 0.66);
+  font-size: clamp(0.65rem, 0.95vw, 1.5rem);
+  font-weight: 500;
+}
+.wc-arena-code {
+  flex: none;
+  color: #aef7e8;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-shadow: 0 0 14px rgba(94, 234, 212, 0.4);
+}
+/* Only rendered with ?clawDebug=1 — FPS + measured phone→host latency. */
+.wc-arena-debug {
+  flex: none;
+  color: #fbbf24;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Narrow laptops / tablets in portrait. */
+@media (max-width: 720px) {
+  .wc-arena-hud {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 0.5rem;
+    padding: 0.5rem 0.65rem 0.3rem;
+  }
+  .wc-arena-score {
+    max-width: 76px;
+    padding: 0.25rem 0.35rem;
+  }
+  .wc-arena-meaning-text {
+    font-size: clamp(1.2rem, 5.4vw, 2rem);
+  }
+  .wc-arena-total {
+    display: none;
+  }
+}
+/* Short viewports (landscape phones, squat windows). */
+@media (max-height: 560px) {
+  .wc-arena-meaning-label {
+    display: none;
+  }
+  .wc-arena-meaning-text {
+    font-size: clamp(1.15rem, min(3.8vw, 7vh), 2.6rem);
+  }
+  .wc-arena-hud {
+    padding-top: 0.35rem;
+    padding-bottom: 0.25rem;
+  }
+  .wc-arena-status {
+    padding-bottom: 0.3rem;
+  }
+  .wc-arena-foot {
+    padding-top: 0.25rem;
+    padding-bottom: 0.35rem;
   }
 }
 

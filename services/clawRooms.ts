@@ -38,6 +38,8 @@ export interface ClawOption {
   text: string;
 }
 
+export type ClawRoundMode = 'normal' | 'boss';
+
 export interface ClawRound {
   /** 1-based round number shown on the HUD. */
   index: number;
@@ -49,6 +51,11 @@ export interface ClawRound {
   result: 'none' | ClawPlayerId | 'timeout';
   /** The right English word, filled in only when the round is revealed. */
   answer: string;
+  /** `boss` rounds have no bubbles — three boss copies hold word signs instead. */
+  mode?: ClawRoundMode;
+  /** Remaining boss HP; only present while a boss is being fought. */
+  bossHp?: number;
+  bossMaxHp?: number;
 }
 
 export interface ClawScores {
@@ -81,6 +88,10 @@ export interface ClawInput {
   grabSeq: number;
   joinedAt: number;
   updatedAt: number;
+  /** Phone clock when `dir` last changed; lets the host catch up after the network hop. */
+  dirAt?: number;
+  /** Phone clock when the grab was tapped. */
+  grabAt?: number;
 }
 
 const COLLECTION = 'clawRooms';
@@ -207,7 +218,7 @@ export const joinClawRoom = async (
 ): Promise<void> => {
   await setDoc(
     inputRef(code, player),
-    { dir: 0, grabSeq: 0, joinedAt, updatedAt: Date.now() },
+    { dir: 0, dirAt: 0, grabSeq: 0, grabAt: 0, joinedAt, updatedAt: Date.now() },
     { merge: true },
   );
 };
@@ -219,9 +230,10 @@ export const setClawDirection = async (
   dir: -1 | 0 | 1,
   joinedAt: number,
 ): Promise<void> => {
+  const now = Date.now();
   await setDoc(
     inputRef(code, player),
-    { dir, joinedAt, updatedAt: Date.now() },
+    { dir, dirAt: now, joinedAt, updatedAt: now },
     { merge: true },
   );
 };
@@ -232,9 +244,10 @@ export const pressClawGrab = async (
   player: ClawPlayerId,
   joinedAt: number,
 ): Promise<void> => {
+  const now = Date.now();
   await setDoc(
     inputRef(code, player),
-    { grabSeq: increment(1), joinedAt, updatedAt: Date.now() },
+    { grabSeq: increment(1), grabAt: now, joinedAt, updatedAt: now },
     { merge: true },
   );
 };
