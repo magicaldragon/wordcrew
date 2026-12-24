@@ -618,14 +618,21 @@ service cloud.firestore {
         allow read: if true;
         // `.get()` với giá trị mặc định: lần ghi đầu tiên có thể chưa có `dir`
         // (điện thoại bấm GẮP trước khi kịp ghi hướng), nên thiếu field vẫn hợp lệ.
+        // `dirAt` / `grabAt` là đồng hồ điện thoại gửi kèm để host bù độ trễ mạng —
+        // thiếu chúng thì mọi lần join/điều hướng/gắp bị rules từ chối (permission-denied).
         allow write: if seat in ['1', '2']
-          && request.resource.data.keys().hasOnly(['dir', 'grabSeq', 'joinedAt', 'updatedAt'])
+          && request.resource.data.keys().hasOnly(['dir', 'grabSeq', 'joinedAt', 'updatedAt', 'dirAt', 'grabAt'])
           && request.resource.data.get('dir', 0) in [-1, 0, 1]
           && request.resource.data.get('grabSeq', 0) is number
           && request.resource.data.get('grabSeq', 0) >= 0
           && request.resource.data.get('grabSeq', 0) <= 100000
           && request.resource.data.joinedAt is number
-          && request.resource.data.updatedAt is number;
+          && request.resource.data.updatedAt is number
+          && (!request.resource.data.keys().hasAny(['dirAt']) || request.resource.data.dirAt is number)
+          && (!request.resource.data.keys().hasAny(['grabAt']) || request.resource.data.grabAt is number);
+        // Host dọn input khi đóng phòng (deleteClawRoom). Thiếu nhánh này thì delete bị
+        // từ chối vì rule `write` ở trên đọc `request.resource.data` (không có khi xoá).
+        allow delete: if seat in ['1', '2'];
       }
     }
 

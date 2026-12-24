@@ -90,7 +90,14 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
     }
     const joinedAt = Date.now();
     joinedAtRef.current = joinedAt;
-    void joinClawRoom(roomCode, player, joinedAt).catch(() => setStatus('offline'));
+    // The room snapshot alone only proves the phone can *read* the room. If writing
+    // this seat is rejected (rules/network), the host never sees us — keep the phone
+    // on the offline state instead of letting a later snapshot flip it back to "ready".
+    let joinFailed = false;
+    void joinClawRoom(roomCode, player, joinedAt).catch(() => {
+      joinFailed = true;
+      setStatus('offline');
+    });
 
     const unsubscribe = subscribeClawRoom(
       roomCode,
@@ -98,7 +105,7 @@ export const ClawController: React.FC<ClawControllerProps> = ({ code, player, on
         if (next) {
           loadedRef.current = true;
           setRoom(next);
-          setStatus('ready');
+          setStatus(joinFailed ? 'offline' : 'ready');
         } else {
           setRoom(null);
           setStatus(loadedRef.current ? 'closed' : 'notFound');
